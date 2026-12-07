@@ -620,7 +620,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className={`pt-3 border-t space-y-3 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Crown className="w-3.5 h-3.5 text-[#8A8F98]" />
+                  <Crown className="w-3.5 h-3.5 text-[#F5A623]" />
                   <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Investor &amp; Judge Demo Controls</span>
                 </div>
                 <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded border ${

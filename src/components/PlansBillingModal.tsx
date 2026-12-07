@@ -40,9 +40,9 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
         <div className={`flex items-start justify-between gap-4 pb-4 border-b ${isLight ? 'border-zinc-200' : 'border-white/[0.08]'}`}>
           <div>
             <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider border mb-2 ${
-              isLight ? 'bg-zinc-100 text-zinc-700 border-zinc-200' : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.1]'
+              isLight ? 'bg-amber-50 text-amber-700 border-amber-500/30' : 'bg-[#F5A623]/10 text-[#F5A623] border-[#F5A623]/30'
             }`}>
-              <Crown className="w-3 h-3" />
+              <Crown className="w-3 h-3 text-[#F5A623]" />
               <span>DEEDOX Plans &amp; Simulated Billing</span>
             </div>
             <h2 className="text-xl font-bold tracking-tight">

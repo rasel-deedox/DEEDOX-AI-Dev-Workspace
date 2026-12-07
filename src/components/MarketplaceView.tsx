@@ -224,8 +224,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
+        item.slug.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
+        item.type.toLowerCase().includes(q) ||
+        (item.rawContent && item.rawContent.toLowerCase().includes(q)) ||
         item.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
@@ -311,9 +314,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   };
 
   const getTypeIcon = (type: MarketplaceItem['type']) => {
-    if (type === 'mcp') return <Cpu className="w-3.5 h-3.5 text-[#A0A0A5]" />;
-    if (type === 'agent') return <Bot className="w-3.5 h-3.5 text-emerald-500" />;
-    return <FileText className="w-3.5 h-3.5 text-[#A0A0A5]" />;
+    if (type === 'mcp') return <Cpu className={`w-3.5 h-3.5 ${isLight ? 'text-zinc-600' : 'text-[#A0A0A5]'}`} />;
+    if (type === 'agent') return <Bot className={`w-3.5 h-3.5 ${isLight ? 'text-zinc-800' : 'text-[#EDEDED]'}`} />;
+    return <FileText className={`w-3.5 h-3.5 ${isLight ? 'text-zinc-600' : 'text-[#A0A0A5]'}`} />;
   };
 
   return (
@@ -437,7 +440,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         {/* Live Progress / Feedback */}
         {(syncProgress && isSyncing) && (
           <div className={`px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between ${
-            isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-700' : 'bg-[#121215] border-white/[0.08] text-[#A0A0A5]'
+            isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-800' : 'bg-[#141418] border-white/[0.1] text-[#EDEDED]'
           }`}>
             <span className="font-medium">{syncProgress.stage}</span>
             <span className="font-mono">{syncProgress.fetchedCount} indexed</span>
@@ -445,7 +448,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         )}
         {installFeedback && (
           <div className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
-            isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-[#121215] border-emerald-500/30 text-emerald-400'
+            isLight ? 'bg-zinc-100 border-zinc-300 text-zinc-900' : 'bg-[#141418] border-white/[0.14] text-[#EDEDED]'
           }`}>
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
@@ -534,14 +537,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </div>
                     {isMonetizationEnabled && (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-mono font-semibold uppercase border ${
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold uppercase border ${
                           item.tier === 'pro'
                             ? isLight
-                              ? 'bg-zinc-900 text-white border-zinc-900'
-                              : 'bg-white/10 text-white border-white/20'
+                              ? 'bg-amber-50 text-amber-700 border-amber-500/35'
+                              : 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/35'
                             : isLight
-                            ? 'bg-zinc-100 text-zinc-600 border-zinc-200'
-                            : 'bg-white/[0.04] text-[#8A8F98] border-white/[0.08]'
+                            ? 'bg-zinc-900 text-white border-zinc-900'
+                            : 'bg-white text-zinc-950 border-white'
                         }`}
                       >
                         {item.tier}
@@ -588,8 +591,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       onClick={() => handleOpenFolder(installedRec.targetFolder)}
                       className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors ${
                         isLight
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
-                          : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
+                          ? 'bg-zinc-100 border-zinc-300 text-zinc-900 hover:bg-zinc-200'
+                          : 'bg-[#1C1C1F] border-white/[0.12] text-[#EDEDED] hover:bg-[#26262C]'
                       }`}
                       title={`Open installed folder: ${installedRec.targetFolder}`}
                     >

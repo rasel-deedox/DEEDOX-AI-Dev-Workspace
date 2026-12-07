@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { 
-  Zap, Bot, Compass, Newspaper, Plus, 
+import {
+  Zap, Bot, Compass, Newspaper, Plus,
   Trash2, ExternalLink, Square, Download, Settings,
   Search, Edit3, Tag, Folder, HardDrive, Circle, ChevronDown,
   Globe, Code, Wrench, Layers, BookOpen, Cpu, Star, LayoutGrid, Monitor, Store, Crown
@@ -69,21 +69,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const runningProjects = projects.filter((p) => runtimes[p.id]?.status === 'running');
 
   return (
-    <aside className={`w-56 flex flex-col justify-between select-none h-full z-20 shrink-0 transition-colors duration-200 border-r ${
-      isLight 
-        ? 'bg-[#F7F7F8] border-black/[0.06] text-zinc-800' 
-        : 'bg-[#0D0D0E] border-white/[0.06] text-[#EDEDED]'
-    }`}>
+    <aside className={`w-56 flex flex-col justify-between select-none h-full z-20 shrink-0 transition-colors duration-200 border-r ${isLight
+      ? 'bg-[#F7F7F8] border-black/[0.06] text-zinc-800'
+      : 'bg-[#0D0D0E] border-white/[0.06] text-[#EDEDED]'
+      }`}>
       {/* Top Section */}
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
         {/* Linear Header: Workspace Switcher + Search/New Buttons */}
-        <div className={`flex items-center justify-between px-3 py-2.5 border-b ${
-          isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'
-        }`}>
+        <div className={`flex items-center justify-between px-3 py-2.5 border-b ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'
+          }`}>
           <div className="flex items-center space-x-2 cursor-pointer hover:opacity-85 transition-opacity">
-            <img 
-              src={appLogo} 
-              alt="logo" 
+            <img
+              src={appLogo}
+              alt="logo"
               className="w-4 h-4 rounded-full object-contain shrink-0"
             />
             <span className={`text-xs font-semibold tracking-tight ${isLight ? 'text-zinc-900' : 'text-[#EDEDED]'}`}>
@@ -93,14 +91,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           <div className="flex items-center space-x-1">
-            <button 
+            <button
               onClick={onOpenSettings}
               className="p-1 rounded text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.05] transition-colors"
               title="Search & Settings"
             >
               <Search className="w-3.5 h-3.5" />
             </button>
-            <button 
+            <button
               onClick={onOpenAutoScanModal}
               className="p-1 rounded text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.05] transition-colors"
               title="Scan & Add Projects"
@@ -115,15 +113,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Pulse / App Launcher */}
           <button
             onClick={() => onSelectView('launcher')}
-            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              activeView === 'launcher'
-                ? isLight
-                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                : isLight
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${activeView === 'launcher'
+              ? isLight
+                ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+              : isLight
                 ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                 : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-            }`}
+              }`}
           >
             <div className="flex items-center space-x-2">
               <Zap className={`w-3.5 h-3.5 ${activeView === 'launcher' ? 'text-[#F5A623]' : 'text-[#8A8F98]'}`} />
@@ -143,15 +140,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             id="sidebar-btn-ai-agent"
             onClick={() => onSelectView('ai-agent')}
-            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              activeView === 'ai-agent'
-                ? isLight
-                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                : isLight
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${activeView === 'ai-agent'
+              ? isLight
+                ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+              : isLight
                 ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                 : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-            }`}
+              }`}
           >
             <div className="flex items-center space-x-2">
               <AgentMiniature shape="realistic-sphere" size="xs" isLight={isLight} isSpeaking={activeView === 'ai-agent'} />
@@ -163,15 +159,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* GitHub Trending */}
           <button
             onClick={() => onSelectView('trending')}
-            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              activeView === 'trending'
-                ? isLight
-                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                : isLight
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${activeView === 'trending'
+              ? isLight
+                ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+              : isLight
                 ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                 : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-            }`}
+              }`}
           >
             <div className="flex items-center space-x-2">
               <Compass className="w-3.5 h-3.5 text-[#8A8F98]" />
@@ -182,15 +177,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Tech & AI News */}
           <button
             onClick={() => onSelectView('news')}
-            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              activeView === 'news'
-                ? isLight
-                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                : isLight
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${activeView === 'news'
+              ? isLight
+                ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+              : isLight
                 ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                 : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-            }`}
+              }`}
           >
             <div className="flex items-center space-x-2">
               <Newspaper className="w-3.5 h-3.5 text-[#8A8F98]" />
@@ -203,15 +197,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             id="sidebar-btn-marketplace"
             onClick={() => onSelectView('marketplace')}
-            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              activeView === 'marketplace'
-                ? isLight
-                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                : isLight
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${activeView === 'marketplace'
+              ? isLight
+                ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+              : isLight
                 ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                 : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-            }`}
+              }`}
           >
             <div className="flex items-center space-x-2">
               <Store className="w-3.5 h-3.5 text-[#8A8F98]" />
@@ -225,25 +218,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               id="sidebar-btn-pc-apps"
               onClick={() => onSelectView('pc-apps')}
-              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'pc-apps'
-                  ? isLight
-                    ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                    : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                  : isLight
+              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${activeView === 'pc-apps'
+                ? isLight
+                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+                : isLight
                   ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                   : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-              }`}
+                }`}
             >
               <div className="flex items-center space-x-2">
                 <Monitor className={`w-3.5 h-3.5 ${activeView === 'pc-apps' ? 'text-white' : 'text-[#8A8F98]'}`} />
                 <span>Installed PC Apps</span>
               </div>
-              <span className={`text-[9px] px-1 rounded font-mono font-medium ${
-                activeView === 'pc-apps' 
-                  ? 'bg-white text-zinc-950 font-bold' 
-                  : 'bg-white/[0.08] text-[#8A8F98]'
-              }`}>PC</span>
+              <span className={`text-[9px] px-1 rounded font-mono font-medium ${activeView === 'pc-apps'
+                ? 'bg-white text-zinc-950 font-bold'
+                : 'bg-white/[0.08] text-[#8A8F98]'
+                }`}>PC</span>
             </button>
           )}
         </div>
@@ -295,26 +286,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               // Map category id → icon + color
               const catIconMap: Record<string, { icon: React.ReactNode; color: string }> = {
-                'all':       { icon: <LayoutGrid className="w-3.5 h-3.5" />, color: '#5E6AD2' },
+                'all': { icon: <LayoutGrid className="w-3.5 h-3.5" />, color: '#5E6AD2' },
                 'ai-agents': { icon: <Bot className="w-3.5 h-3.5" />, color: '#10B981' },
-                'websites':  { icon: <Globe className="w-3.5 h-3.5" />, color: '#06B6D4' },
-                'apis':      { icon: <Code className="w-3.5 h-3.5" />, color: '#F59E0B' },
-                'tools':     { icon: <Wrench className="w-3.5 h-3.5" />, color: '#8B5CF6' },
+                'websites': { icon: <Globe className="w-3.5 h-3.5" />, color: '#06B6D4' },
+                'apis': { icon: <Code className="w-3.5 h-3.5" />, color: '#F59E0B' },
+                'tools': { icon: <Wrench className="w-3.5 h-3.5" />, color: '#8B5CF6' },
               };
               const catStyle = catIconMap[cat.id] || { icon: <Tag className="w-3.5 h-3.5" />, color: '#8A8F98' };
 
               return (
                 <div
                   key={cat.id}
-                  className={`group flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-all ${
-                    isSelected
-                      ? isLight
-                        ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
-                        : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
-                      : isLight
+                  className={`group flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-all ${isSelected
+                    ? isLight
+                      ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                      : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+                    : isLight
                       ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
                       : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
-                  }`}
+                    }`}
                   onClick={() => {
                     onSelectView('launcher');
                     onSelectCategory(cat.id);
@@ -450,16 +440,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
               isLight ? 'bg-white border-zinc-200' : 'bg-[#121215] border-white/[0.08]'
             }`}>
-              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                isLight ? 'bg-zinc-100 text-zinc-700' : 'bg-white/10 text-[#A0A0A5]'
+              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
               }`}>
                 FREE PLAN
               </span>
               <button
                 type="button"
                 onClick={() => openBillingModal()}
-                className={`text-[10px] font-bold px-2 py-1 rounded transition-colors ${
-                  isLight ? 'bg-zinc-900 text-white hover:bg-black' : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors ${
+                  isLight
+                    ? 'border-zinc-300 text-zinc-800 hover:bg-zinc-100'
+                    : 'border-white/15 text-[#EDEDED] hover:bg-white/10'
                 }`}
               >
                 Upgrade
@@ -471,24 +463,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => openBillingModal()}
               className={`w-full px-2.5 py-1.5 rounded-lg border flex items-center justify-between text-[10.5px] font-bold transition-colors ${
                 isLight
-                  ? 'border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50'
-                  : 'border-white/[0.12] bg-[#18181D] text-[#EDEDED] hover:bg-[#1C1C22]'
+                  ? 'border-amber-500/40 bg-amber-50 text-zinc-900 hover:bg-amber-100/70'
+                  : 'border-[#F5A623]/35 bg-[#F5A623]/10 text-[#EDEDED] hover:bg-[#F5A623]/15'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <Crown className="w-3 h-3 text-emerald-500" />
+                <Crown className="w-3.5 h-3.5 text-[#F5A623]" />
                 <span>{simulatedTier === 'team' ? 'TEAM PRO' : 'PRO BUILDER'}</span>
               </span>
-              <span className="text-[9px] font-mono text-emerald-500">AD-FREE</span>
+              <span className="text-[9px] font-mono text-[#F5A623]">AD-FREE</span>
             </button>
           )}
         </div>
       )}
 
       {/* Footer: User / Settings profile row */}
-      <div className={`p-2 border-t ${
-        isLight ? 'border-black/[0.06] bg-zinc-50' : 'border-white/[0.06] bg-[#0A0A0C]'
-      }`}>
+      <div className={`p-2 border-t ${isLight ? 'border-black/[0.06] bg-zinc-50' : 'border-white/[0.06] bg-[#0A0A0C]'
+        }`}>
         <button
           onClick={onOpenSettings}
           className="w-full flex items-center justify-between px-2 py-1.5 rounded-md text-xs font-medium text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04] transition-colors"
