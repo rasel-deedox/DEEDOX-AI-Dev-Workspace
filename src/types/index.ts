@@ -340,6 +340,40 @@ export interface ElectronAPI {
 
   // Store Notifications
   onStoreUpdated?: (callback: (data: any) => void) => () => void;
+
+  // Real-Time Marketplace (aitmpl.com)
+  marketplaceGetCatalog?: () => Promise<{ items: MarketplaceItem[]; syncedAt: string | null; source: string }>;
+  marketplaceSync?: () => Promise<{ items: MarketplaceItem[]; syncedAt: string; liveCount: number; error?: string }>;
+  marketplaceInstallItem?: (payload: { item: MarketplaceItem; projectPath: string }) => Promise<{
+    success: boolean;
+    installedPaths?: string[];
+    registeredAgent?: PersonalAIAgentConfig;
+    error?: string;
+  }>;
+  onMarketplaceProgress?: (callback: (data: MarketplaceSyncProgress) => void) => () => void;
+}
+
+export interface MarketplaceItem {
+  id: string;
+  slug: string;
+  title: string;
+  type: 'skill' | 'mcp' | 'agent';
+  category: string;
+  description: string;
+  rawContent: string;
+  configJson?: Record<string, any> | null;
+  sourceUrl: string;
+  tags: string[];
+  syncedAt: string;
+  tier: 'free' | 'pro';
+  envVars?: string[];
+}
+
+export interface MarketplaceSyncProgress {
+  stage: string;
+  fetchedCount: number;
+  totalEstimate?: number;
+  done?: boolean;
 }
 
 export interface RepoDownloadProgressEvent {

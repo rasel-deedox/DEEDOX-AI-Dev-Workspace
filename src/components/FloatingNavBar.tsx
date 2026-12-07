@@ -7,8 +7,8 @@ import {
 import { AgentMiniature } from './AgentMiniature';
 
 interface FloatingNavBarProps {
-  activeView: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps';
-  onSelectView: (view: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps') => void;
+  activeView: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps' | 'marketplace';
+  onSelectView: (view: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps' | 'marketplace') => void;
   onOpenDownloadModal: () => void;
   onOpenAutoScanModal: () => void;
   onOpenSettings: () => void;

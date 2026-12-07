@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DEEDOX Admin Console — AI Dev Workspace Controller</title>
+  <title>DEEDOX Admin Console: AI Dev Workspace Controller</title>
   <link rel="icon" type="image/png" href="assets/images/deedox-logo.png">
 
   <!-- Qoder CSS Stylesheets -->
@@ -755,7 +755,7 @@
           </div>
 
           <p style="font-size:13px;color:var(--q-text-muted);line-height:1.5;margin-bottom:20px;">
-            The OpenRouter key powers the live in-browser software sandbox (Roundtable AI personas, 1-Click Error Fixer, and Chat completions). When enabled, all requests are securely proxied through the DEEDOX server — the secret key is <strong>never sent to the visitor's browser or exposed in developer tools</strong>.
+            The OpenRouter key powers the live in-browser software sandbox (Roundtable AI personas, 1-Click Error Fixer, and Chat completions). When enabled, all requests are securely proxied through the DEEDOX server: the secret key is <strong>never sent to the visitor's browser or exposed in developer tools</strong>.
           </p>
 
           <div class="form-group">
@@ -976,7 +976,7 @@
               const r = rels[0];
               if (!siteConfig.downloads) siteConfig.downloads = {};
               if (!siteConfig.downloads.setup) siteConfig.downloads.setup = {};
-              siteConfig.downloads.setup.name = r.title || siteConfig.downloads.setup.name || 'DEEDOX AI Dev Workspace v1.0.0 — Launch Edition';
+              siteConfig.downloads.setup.name = r.title || siteConfig.downloads.setup.name || 'DEEDOX AI Dev Workspace v1.0.0: Launch Edition';
               siteConfig.downloads.setup.filename = r.file_name || siteConfig.downloads.setup.filename || 'DEEDOX-AI-Dev-Workspace-Setup-1.0.0.exe';
               siteConfig.downloads.setup.filesize = r.file_size || siteConfig.downloads.setup.filesize || '85.4 MB';
               siteConfig.downloads.setup.url = r.installer_url || siteConfig.downloads.setup.url || 'https://github.com/rasel-deedox/DEEDOX-AI-Dev-Workspace/releases/download/v1.0.0/DEEDOX-AI-Dev-Workspace-Setup-1.0.0.exe';
@@ -1393,7 +1393,7 @@
           secondary_btn_text: document.getElementById('heroSecondaryBtnText').value,
           secondary_btn_url: document.getElementById('heroSecondaryBtnUrl').value,
           video_btn_text: document.getElementById('heroVideoBtnText') ? document.getElementById('heroVideoBtnText').value : 'Watch Video Demo',
-          video_url: document.getElementById('youtubeUrl') ? document.getElementById('youtubeUrl').value : 'https://youtu.be/SsyNbw1Czk0'
+          video_url: document.getElementById('youtubeUrl') ? document.getElementById('youtubeUrl').value : 'https://youtu.be/imv1OuP2YzE'
         };
 
         // Build Your Way Modules
@@ -1451,7 +1451,7 @@
           github_url: document.getElementById('githubUrl').value,
           discord_url: document.getElementById('discordUrl').value,
           twitter_url: document.getElementById('twitterUrl').value,
-          youtube_url: document.getElementById('youtubeUrl') ? document.getElementById('youtubeUrl').value : 'https://youtu.be/SsyNbw1Czk0'
+          youtube_url: document.getElementById('youtubeUrl') ? document.getElementById('youtubeUrl').value : 'https://youtu.be/imv1OuP2YzE'
         };
 
         // Supabase credentials in state
@@ -1526,7 +1526,7 @@
               installer_url: setupUrl,
               file_name: updatedConfig.downloads?.setup?.filename || 'DEEDOX-AI-Dev-Workspace-Setup-1.0.0.exe',
               file_size: updatedConfig.downloads?.setup?.filesize || '85.4 MB',
-              title: updatedConfig.downloads?.setup?.name || 'DEEDOX AI Dev Workspace v1.0.0 — Launch Edition',
+              title: updatedConfig.downloads?.setup?.name || 'DEEDOX AI Dev Workspace v1.0.0: Launch Edition',
               updated_at: new Date().toISOString()
             })
           });

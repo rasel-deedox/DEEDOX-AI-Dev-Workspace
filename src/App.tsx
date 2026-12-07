@@ -14,10 +14,13 @@ import { GitHubDownloadModal } from './components/GitHubDownloadModal';
 import { PersonalAIAgentView } from './components/PersonalAIAgentView';
 import { PcAppsView, resolvePcAppIcon, isGenericShortcutIcon } from './components/PcAppsView';
 import { FloatingNavBar } from './components/FloatingNavBar';
+import { MarketplaceView } from './components/MarketplaceView';
+import { PlansBillingModal } from './components/PlansBillingModal';
+import { MonetizationProvider } from './contexts/MonetizationContext';
 import { FolderPlus } from 'lucide-react';
 import type { 
   ProjectConfig, WorkspaceCategory, WorkspaceTab, 
-  ProjectRuntime, TerminalLog, AppSettings, AIErrorAnalysis, GitHubRepo, MiniApp, PcAppConfig 
+  ProjectRuntime, TerminalLog, AppSettings, AIErrorAnalysis, GitHubRepo, MiniApp, PcAppConfig, PersonalAIAgentConfig
 } from './types';
 
 // Dynamic Localhost Port Extraction Regex
@@ -126,9 +129,9 @@ export const App: React.FC = () => {
       } else if (event.data.type === 'SET_THEME') {
         const theme = event.data.theme;
         if (theme === 'soft-light' || theme === 'light') {
-          setCurrentTheme('soft-light');
+          setSettings(prev => ({ ...prev, theme: 'soft-light' }));
         } else if (theme === 'nova-dark' || theme === 'dark') {
-          setCurrentTheme('nova-dark');
+          setSettings(prev => ({ ...prev, theme: 'nova-dark' }));
         }
       }
     };
@@ -138,7 +141,7 @@ export const App: React.FC = () => {
 
   // Navigation & Category state
   const [activeCategoryId, setActiveCategoryId] = useState<string>('all');
-  const [activeView, setActiveView] = useState<'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps'>('launcher');
+  const [activeView, setActiveView] = useState<'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps' | 'marketplace'>('launcher');
   const [pcApps, setPcApps] = useState<PcAppConfig[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -1667,6 +1670,24 @@ export const App: React.FC = () => {
                 onOpenArticleInTab={openGenericBrowserTab}
                 currentTheme={currentTheme}
               />
+            ) : activeView === 'marketplace' ? (
+              <MarketplaceView
+                projects={projects}
+                currentTheme={currentTheme}
+                onRegisterAgent={(agent: PersonalAIAgentConfig) => {
+                  setSettings((prev) => {
+                    const existing = prev.customAgents || [];
+                    const filtered = existing.filter((a) => a.id !== agent.id);
+                    const updatedCustomAgents = [...filtered, agent];
+                    const updated = { ...prev, customAgents: updatedCustomAgents };
+                    try {
+                      localStorage.setItem('devworkspace_settings', JSON.stringify(updated));
+                    } catch (_) {}
+                    window.electronAPI?.saveSettings({ customAgents: updatedCustomAgents });
+                    return updated;
+                  });
+                }}
+              />
             ) : (
               <AppDrawer
                 projects={filteredProjects}
@@ -1820,7 +1841,17 @@ export const App: React.FC = () => {
         onProjectAdded={handleProjectDownloaded}
         currentTheme={currentTheme}
       />
+
+      {/* Simulated Plans & Billing Modal (Only opens when Monetization Toggle is ON) */}
+      <PlansBillingModal currentTheme={currentTheme} />
     </div>
   );
 };
-export default App;
+
+const AppWithMonetization: React.FC = () => (
+  <MonetizationProvider>
+    <App />
+  </MonetizationProvider>
+);
+
+export default AppWithMonetization;

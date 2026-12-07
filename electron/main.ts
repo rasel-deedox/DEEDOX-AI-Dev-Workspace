@@ -17,6 +17,11 @@ import {
 import { 
   fetchGitHubTrendingRepos 
 } from './github';
+import {
+  loadCachedCatalog,
+  syncAitmplCatalog,
+  installMarketplaceItemToWorkspace
+} from './services/aitmplScraper';
 
 // Running process map: projectId -> ChildProcess
 const runningProcesses = new Map<string, { process: ChildProcess; detectedUrl?: string }>();
@@ -2941,6 +2946,25 @@ ${newsContext.slice(0, 4500)}`;
       ? 'আমি লাইভ সংবাদের তথ্য বিশ্লেষণ করেছি। আপনার প্রয়োজনীয় নির্দিষ্ট কোম্পানি বা ফান্ডিং সম্পর্কে বিস্তারিত জানতে চাইলে জিজ্ঞেস করতে পারেন।'
       : 'I have analyzed the live news feed. Please let me know which company, funding round, or AI update you would like to explore!';
   });
+
+  // Real-Time Marketplace (aitmpl.com)
+  ipcMain.handle('marketplace:get-catalog', async () => {
+    return loadCachedCatalog(userDataPath);
+  });
+
+  ipcMain.handle('marketplace:sync', async (event) => {
+    return syncAitmplCatalog(userDataPath, (progress) => {
+      try {
+        event.sender.send('marketplace:sync-progress', progress);
+      } catch {
+        // Ignore if sender destroyed
+      }
+    });
+  });
+
+  ipcMain.handle('marketplace:install-item', async (_, { item, projectPath }: { item: any; projectPath: string }) => {
+    return installMarketplaceItemToWorkspace(item, projectPath);
+  });
 }
 
 // Helper to check valid image URLs (excluding tracking pixels, badges, avatars)
@@ -3529,10 +3553,11 @@ app.whenReady().then(() => {
   // 1. Initialize local SQLite database
   initDatabase();
 
-  // 2. Trigger initial background scrape of TechCrunch & VentureBeat and GitHub Trending
+  // 2. Trigger initial background scrape of TechCrunch & VentureBeat, GitHub Trending, and aitmpl.com Marketplace
   setTimeout(() => {
     scrapeAllNewsRealtime().catch((err) => console.warn('Initial news scrape failed:', err));
     fetchGitHubTrendingRepos({ timeframe: 'daily' }).catch((err) => console.warn('Initial github trending fetch failed:', err));
+    syncAitmplCatalog(userDataPath).catch((err) => console.warn('Initial aitmpl.com sync failed:', err));
   }, 1500);
 
   // 3. Background thread: refresh every 10 minutes

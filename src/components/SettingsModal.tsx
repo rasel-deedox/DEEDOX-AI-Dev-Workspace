@@ -3,9 +3,10 @@ import {
   X, Settings, Key, Eye, EyeOff, Check, 
   GitBranch, Sparkles, 
   RefreshCw, CheckCircle2, AlertCircle, HardDrive, Folder, Gift,
-  Monitor, Globe, Minus, Square
+  Monitor, Globe, Minus, Square, Crown
 } from 'lucide-react';
 import type { AppSettings } from '../types';
+import { useMonetization } from '../contexts/MonetizationContext';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -43,6 +44,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [enableContextMenu, setEnableContextMenu] = useState(settings.enableContextMenu !== false);
   const [enableMultiSelect, setEnableMultiSelect] = useState(settings.enableMultiSelect !== false);
+  const {
+    isMonetizationEnabled,
+    setMonetizationEnabled,
+    isDemoAdsEnabled,
+    setDemoAdsEnabled,
+    simulatedTier,
+    setSimulatedTier,
+  } = useMonetization();
   const [enablePcApps, setEnablePcApps] = useState(settings.enablePcApps !== false);
   const [enableWebApps, setEnableWebApps] = useState(settings.enableWebApps !== false);
 
@@ -602,6 +611,79 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
                   }`}></div>
                 </label>
+              </div>
+            </div>
+
+            {/* Investor & Judge Demo Controls (Default: 100% OFF) */}
+            <div className={`pt-3 border-t space-y-3 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Crown className="w-3.5 h-3.5 text-[#70E000]" />
+                  <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Investor &amp; Judge Demo Controls</span>
+                </div>
+                <span className="text-[9.5px] font-mono px-2 py-0.5 rounded bg-[#70E000]/15 text-[#70E000] border border-[#70E000]/30">
+                  Default OFF
+                </span>
+              </div>
+
+              {/* Toggle 1: Enable Subscription & Monetization UI */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Enable Subscription &amp; Monetization UI</div>
+                  <div className={`text-[10px] ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>Shows tier badge, Upgrade to Pro modal, and soft-gating on Marketplace items</div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" checked={isMonetizationEnabled} onChange={(e) => setMonetizationEnabled(e.target.checked)} className="sr-only peer" />
+                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
+                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-[#70E000]'
+                  }`}></div>
+                </label>
+              </div>
+
+              {/* Toggle 2: Enable Contextual Demo Ads */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Enable Contextual Demo Ads</div>
+                  <div className={`text-[10px] ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>Displays DEEDOX Studio contextual sponsorships in Free Tier</div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" checked={isDemoAdsEnabled} onChange={(e) => setDemoAdsEnabled(e.target.checked)} className="sr-only peer" />
+                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
+                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-[#70E000]'
+                  }`}></div>
+                </label>
+              </div>
+
+              {/* Simulated Tier Selector */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSimulatedTier('free')}
+                  className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${
+                    simulatedTier === 'free'
+                      ? 'border-[#6B3CFF] bg-[#6B3CFF]/15 font-bold text-white'
+                      : isLight
+                      ? 'border-zinc-200 bg-zinc-50 text-zinc-600'
+                      : 'border-white/10 bg-white/[0.03] text-[#8A8F98]'
+                  }`}
+                >
+                  <div>Free Tier (Ad-Supported)</div>
+                  <div className="text-[10px] font-normal opacity-75">15 free items + demo ads</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSimulatedTier('pro')}
+                  className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${
+                    simulatedTier === 'pro' || simulatedTier === 'team'
+                      ? 'border-[#70E000] bg-[#70E000]/15 font-bold text-[#70E000]'
+                      : isLight
+                      ? 'border-zinc-200 bg-zinc-50 text-zinc-600'
+                      : 'border-white/10 bg-white/[0.03] text-[#8A8F98]'
+                  }`}
+                >
+                  <div>Pro Tier ($12/mo, Ad-Free)</div>
+                  <div className="text-[10px] font-normal opacity-75">Full catalog + zero ads</div>
+                </button>
               </div>
             </div>
 

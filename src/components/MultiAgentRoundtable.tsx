@@ -5,6 +5,7 @@ import {
   Sliders, Plus, Copy, Check, ChevronDown, Bot
 } from 'lucide-react';
 import { AgentMiniature } from './AgentMiniature';
+import { DeedoxSponsorSlot } from './DeedoxSponsorSlot';
 import type { PersonalAIAgentConfig, AgentChatMessage, ProjectConfig, AppSettings } from '../types';
 
 interface MultiAgentRoundtableProps {
@@ -613,6 +614,13 @@ I have verified the collaborative implementation. All requirements for **"${goal
             <span>Engage Agents</span>
           </button>
         </div>
+
+        {/* Subtle Single-Line Sponsor Ticker when Idle & Demo Ads Enabled */}
+        {!isCollaborating && (
+          <div className="mt-2.5">
+            <DeedoxSponsorSlot variant="ticker" currentTheme={currentTheme} />
+          </div>
+        )}
       </div>
     </div>
   );

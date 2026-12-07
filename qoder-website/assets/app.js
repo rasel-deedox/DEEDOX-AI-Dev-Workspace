@@ -1,5 +1,5 @@
 /**
- * AI Dev Workspace — 100% Exact Software Replication Engine
+ * AI Dev Workspace: Software Replication Engine
  * Replicates the authentic desktop application with pixel-perfect fidelity:
  * - Mobile Squircle App Drawer Grid (rounded-[22px], gradient gloss, tech framework SVGs)
  * - Running Timer Pills (02:14 :5173 ↗) & Emerald Glow Status Rings
@@ -1139,7 +1139,7 @@
           pArea.innerHTML = '<span style="color:#80C776;">Scanning C:\\, D:\\, E:\\... Pruning node_modules, .next & venv...</span>';
           setTimeout(() => {
             pArea.innerHTML = `
-              <div style="color:#10B981;font-weight:600;">✓ Scan Complete in 2.1s — 14,280 directories inspected</div>
+              <div style="color:#10B981;font-weight:600;">✓ Scan Complete in 2.1s: 14,280 directories inspected</div>
               <div style="font-size:12px;color:#D4D4D8;margin-top:4px;">Discovered: Trendshift Analytics, Go Proxy, Swarm Core</div>
             `;
             if (importScannedBtn) importScannedBtn.style.display = 'inline-flex';
@@ -1250,7 +1250,7 @@
       desktop: {
         pill: 'Made for Everyone',
         title: 'Desktop App & Squircle Workspace',
-        subtitle: 'The all-new AI Dev Workspace — your native desktop coding platform.',
+        subtitle: 'AI Dev Workspace: your native desktop coding platform.',
         desc: 'Concurrently launch local dev servers with sub-second port sniffing, manage background processes, and run terminal commands with zero tab clutter.',
         code: `// DevWorkspace Native Process Engine\nconst server = await workspace.launch("neuroflow-studio");\n=> { status: "running", port: 5173, elapsed: "02:14" }`
       },
@@ -1272,7 +1272,7 @@
         pill: 'IDE Integration',
         title: 'VS Code, Cursor & JetBrains Synchronization',
         subtitle: 'One-click launch directly into your favorite editor.',
-        desc: 'Seamlessly opens any discovered repository in VS Code, Cursor, WebStorm, or PyCharm with project context and pre-configured run scripts.',
+        desc: 'Directly opens any discovered repository in VS Code, Cursor, WebStorm, or PyCharm with project context and pre-configured run scripts.',
         code: `$ code C:\\Workspace\\neuroflow-studio\n=> Dispatched to VS Code with DevWorkspace extension link`
       },
       cli: {

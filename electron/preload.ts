@@ -158,6 +158,17 @@ const electronAPI = {
     ipcRenderer.on('store-updated', handler);
     return () => ipcRenderer.removeListener('store-updated', handler);
   },
+
+  // Real-Time Marketplace (aitmpl.com)
+  marketplaceGetCatalog: () => ipcRenderer.invoke('marketplace:get-catalog'),
+  marketplaceSync: () => ipcRenderer.invoke('marketplace:sync'),
+  marketplaceInstallItem: (payload: { item: any; projectPath: string }) =>
+    ipcRenderer.invoke('marketplace:install-item', payload),
+  onMarketplaceProgress: (callback: (data: any) => void) => {
+    const handler = (_: any, data: any) => callback(data);
+    ipcRenderer.on('marketplace:sync-progress', handler);
+    return () => ipcRenderer.removeListener('marketplace:sync-progress', handler);
+  },
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);

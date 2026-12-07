@@ -3,10 +3,12 @@ import {
   Zap, Bot, Compass, Newspaper, Plus, 
   Trash2, ExternalLink, Square, Download, Settings,
   Search, Edit3, Tag, Folder, HardDrive, Circle, ChevronDown,
-  Globe, Code, Wrench, Layers, BookOpen, Cpu, Star, LayoutGrid, Monitor
+  Globe, Code, Wrench, Layers, BookOpen, Cpu, Star, LayoutGrid, Monitor, Store, Crown
 } from 'lucide-react';
 import type { WorkspaceCategory, ProjectConfig, ProjectRuntime, MiniApp } from '../types';
 import { AgentMiniature } from './AgentMiniature';
+import { useMonetization } from '../contexts/MonetizationContext';
+import { DeedoxSponsorSlot } from './DeedoxSponsorSlot';
 import appLogo from '../assets/logo.png';
 
 interface SidebarProps {
@@ -15,8 +17,8 @@ interface SidebarProps {
   onSelectCategory: (categoryId: string) => void;
   onAddCategory: (name: string, icon: string) => void;
   onDeleteCategory: (id: string) => void;
-  activeView: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps';
-  onSelectView: (view: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps') => void;
+  activeView: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps' | 'marketplace';
+  onSelectView: (view: 'launcher' | 'trending' | 'news' | 'ai-agent' | 'pc-apps' | 'marketplace') => void;
   projects: ProjectConfig[];
   miniApps: MiniApp[];
   runtimes: Record<string, ProjectRuntime>;
@@ -54,6 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [newCatName, setNewCatName] = useState('');
 
   const isLight = currentTheme === 'soft-light';
+  const { isMonetizationEnabled, simulatedTier, openBillingModal } = useMonetization();
 
   const handleCreateCategory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +197,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>Feed & News</span>
             </div>
             <span className="text-[9px] px-1 rounded bg-white/[0.08] text-[#8A8F98] font-mono">LIVE</span>
+          </button>
+
+          {/* aitmpl.com Marketplace */}
+          <button
+            id="sidebar-btn-marketplace"
+            onClick={() => onSelectView('marketplace')}
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
+              activeView === 'marketplace'
+                ? isLight
+                  ? 'bg-zinc-200/80 text-zinc-950 font-semibold'
+                  : 'bg-[#1C1C1F] text-[#EDEDED] font-semibold border border-white/[0.06]'
+                : isLight
+                ? 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+                : 'text-[#8A8F98] hover:text-[#EDEDED] hover:bg-white/[0.04]'
+            }`}
+          >
+            <div className="flex items-center space-x-2">
+              <Store className="w-3.5 h-3.5 text-[#70E000]" />
+              <span>Marketplace</span>
+            </div>
+            <span className="text-[9px] px-1 rounded bg-[#70E000]/15 text-[#70E000] font-mono">SYNC</span>
           </button>
 
           {/* Installed PC Apps */}
@@ -415,6 +439,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </div>
+
+      {/* Contextual DEEDOX Demo Ad (Rendered ONLY when Demo Ads ON & Free Tier) */}
+      <DeedoxSponsorSlot variant="sidebar" currentTheme={currentTheme} />
+
+      {/* Monetization Tier Pill (Rendered ONLY when Monetization Toggle is ON) */}
+      {isMonetizationEnabled && (
+        <div className="px-2 pb-2">
+          {simulatedTier === 'free' ? (
+            <div className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
+              isLight ? 'bg-white border-zinc-200' : 'bg-[#121216] border-white/[0.08]'
+            }`}>
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#A0A0A5]">
+                FREE PLAN
+              </span>
+              <button
+                type="button"
+                onClick={() => openBillingModal()}
+                className="text-[10px] font-bold px-2 py-1 rounded bg-[#70E000] text-[#050505] hover:bg-[#A3E635] transition-colors"
+              >
+                Upgrade to Pro
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openBillingModal()}
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#70E000]/35 bg-[#70E000]/10 flex items-center justify-between text-[10.5px] font-bold text-[#70E000] hover:bg-[#70E000]/15 transition-colors"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Crown className="w-3 h-3" />
+                <span>{simulatedTier === 'team' ? 'TEAM PRO' : 'PRO BUILDER'}</span>
+              </span>
+              <span className="text-[9px] font-mono opacity-80">AD-FREE</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Footer: User / Settings profile row */}
       <div className={`p-2 border-t ${

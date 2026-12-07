@@ -5,8 +5,8 @@
     "updated_by": "DEEDOX Live Admin"
   },
   "branding": {
-    "site_title": "AI Dev Workspace — Autonomous Coding & Server Orchestration | DEEDOX",
-    "meta_description": "DEEDOX AI Dev Workspace — Sovereign desktop environment with 7 animated 3D personas, Pulse dev process watching, and 1-click self-healing.",
+    "site_title": "AI Dev Workspace: Autonomous Coding & Server Orchestration | DEEDOX",
+    "meta_description": "DEEDOX AI Dev Workspace: Sovereign desktop environment with 7 animated 3D personas, Pulse dev process watching, and 1-click self-healing.",
     "brand_name": "DEEDOX",
     "brand_tagline": "AI Dev Workspace",
     "logo_url": "assets/images/deedox-logo.png",
@@ -23,7 +23,7 @@
     "github_url": "https://github.com/deedoxstudio",
     "discord_url": "https://discord.gg/deedox",
     "twitter_url": "https://x.com/deedoxstudio",
-    "youtube_url": "https://youtu.be/SsyNbw1Czk0"
+    "youtube_url": "https://youtu.be/imv1OuP2YzE"
   },
   "announcement": {
     "enabled": false,
@@ -39,7 +39,7 @@
     "secondary_btn_text": "Interactive Demo Sandbox",
     "secondary_btn_url": "demo.html",
     "video_btn_text": "Watch Video Demo",
-    "video_url": "https://youtu.be/SsyNbw1Czk0"
+    "video_url": "https://youtu.be/imv1OuP2YzE"
   },
   "build_your_way": {
     "title": "Build Your Way",
@@ -310,7 +310,7 @@
       "author": "Priya Sharma",
       "role": "AI Platform Engineer",
       "avatar": "assets/images/testimonials/avatar_priya.svg",
-      "quote": "The sovereign desktop environment seamlessly bridges VS Code, local terminal, and browser preview. Everything feels native, fast, and remarkably robust."
+      "quote": "The sovereign desktop environment directly bridges VS Code, local terminal, and browser preview. Everything feels native, fast, and remarkably robust."
     },
     {
       "name": "@LucasMeyer",
