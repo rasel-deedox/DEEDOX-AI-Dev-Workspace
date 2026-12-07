@@ -1,71 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 636" width="656" height="636">
-  <defs>
-    <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(128,199,118,0.06)" stroke-width="1" />
-    </pattern>
-  </defs>
+  <rect x="16" y="16" width="624" height="604" rx="16" fill="#121215" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+  <rect x="48" y="48" width="560" height="54" rx="10" fill="#18181D" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+  <circle cx="76" cy="75" r="5" fill="#10B981" />
+  <text x="96" y="80" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="700" fill="#EDEDED">DEEDOX AI Dev Workspace</text>
+  <text x="580" y="80" font-family="'JetBrains Mono', monospace" font-size="12" fill="#8A8F98" text-anchor="end">v1.0.0</text>
 
-  <!-- Crisp Obsidian Surface matching DEEDOX Bento Cards -->
-  <rect x="16" y="16" width="624" height="604" rx="20" fill="#0F1110" stroke="rgba(128,199,118,0.22)" stroke-width="1.5" />
-  <rect x="16" y="16" width="624" height="604" rx="20" fill="url(#gridPattern)" />
+  <rect x="48" y="128" width="560" height="120" rx="12" fill="#141418" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+  <text x="74" y="164" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#80C776">01  PULSE WATCHDOG</text>
+  <text x="74" y="194" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="600" fill="#EDEDED">Localhost Port Monitor (:3000, :5173, :8080)</text>
+  <text x="74" y="220" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="13" fill="#8A8F98">Zero-collision process lifecycle &amp; memory telemetry</text>
 
-  <!-- Architectural Orbit Rings -->
-  <circle cx="328" cy="318" r="222" fill="none" stroke="rgba(128,199,118,0.14)" stroke-width="1" stroke-dasharray="4 6" />
-  <circle cx="328" cy="318" r="158" fill="none" stroke="rgba(37,90,65,0.45)" stroke-width="1.5" />
+  <rect x="48" y="268" width="560" height="120" rx="12" fill="#141418" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+  <text x="74" y="304" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#80C776">02  MULTI-AGENT STUDIO</text>
+  <text x="74" y="334" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="600" fill="#EDEDED">7 Specialist Personas &amp; AST Self-Healing</text>
+  <text x="74" y="360" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="13" fill="#8A8F98">Automated root-cause analysis and unified diff patches</text>
 
-  <!-- Top Section Pill -->
-  <rect x="218" y="42" width="220" height="26" rx="13" fill="rgba(37,90,65,0.28)" stroke="rgba(128,199,118,0.35)" stroke-width="1" />
-  <text x="328" y="59" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="700" fill="#80C776" text-anchor="middle" letter-spacing="1.2">7-AGENT CONSENSUS CORE</text>
+  <rect x="48" y="408" width="560" height="120" rx="12" fill="#141418" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+  <text x="74" y="444" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#80C776">03  LOCAL-FIRST SOVEREIGNTY</text>
+  <text x="74" y="474" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="600" fill="#EDEDED">Offline Ollama Runtime &amp; Encrypted Local Vault</text>
+  <text x="74" y="500" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="13" fill="#8A8F98">Repositories, .env secrets, and logs stay on disk</text>
 
-  <!-- Connector Lines -->
-  <line x1="328" y1="318" x2="328" y2="118" stroke="rgba(128,199,118,0.35)" stroke-width="1.5" />
-  <line x1="328" y1="318" x2="492" y2="188" stroke="rgba(128,199,118,0.25)" stroke-width="1.5" />
-  <line x1="328" y1="318" x2="524" y2="352" stroke="rgba(128,199,118,0.25)" stroke-width="1.5" />
-  <line x1="328" y1="318" x2="440" y2="486" stroke="rgba(128,199,118,0.25)" stroke-width="1.5" />
-  <line x1="328" y1="318" x2="216" y2="486" stroke="rgba(128,199,118,0.25)" stroke-width="1.5" />
-  <line x1="328" y1="318" x2="132" y2="352" stroke="rgba(128,199,118,0.25)" stroke-width="1.5" />
-  <line x1="328" y1="318" x2="164" y2="188" stroke="rgba(128,199,118,0.25)" stroke-width="1.5" />
-
-  <!-- 7 Agent Nodes (Uniform Minimal Bento Pills) -->
-  <!-- 1. Master -->
-  <rect x="282" y="96" width="92" height="36" rx="10" fill="#16211B" stroke="#80C776" stroke-width="1.5" />
-  <text x="328" y="118" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">MASTER</text>
-
-  <!-- 2. Architect -->
-  <rect x="448" y="170" width="88" height="36" rx="10" fill="#141816" stroke="rgba(128,199,118,0.45)" stroke-width="1.5" />
-  <text x="492" y="192" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11" font-weight="600" fill="#E5E7EB" text-anchor="middle">ARCHITECT</text>
-
-  <!-- 3. Frontend -->
-  <rect x="480" y="334" width="88" height="36" rx="10" fill="#141816" stroke="rgba(128,199,118,0.45)" stroke-width="1.5" />
-  <text x="524" y="356" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11" font-weight="600" fill="#E5E7EB" text-anchor="middle">UI / UX</text>
-
-  <!-- 4. Backend -->
-  <rect x="396" y="468" width="88" height="36" rx="10" fill="#141816" stroke="rgba(128,199,118,0.45)" stroke-width="1.5" />
-  <text x="440" y="490" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11" font-weight="600" fill="#E5E7EB" text-anchor="middle">API / DB</text>
-
-  <!-- 5. Security -->
-  <rect x="172" y="468" width="88" height="36" rx="10" fill="#141816" stroke="rgba(128,199,118,0.45)" stroke-width="1.5" />
-  <text x="216" y="490" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11" font-weight="600" fill="#E5E7EB" text-anchor="middle">SECURITY</text>
-
-  <!-- 6. Pulse -->
-  <rect x="88" y="334" width="88" height="36" rx="10" fill="#141816" stroke="rgba(128,199,118,0.45)" stroke-width="1.5" />
-  <text x="132" y="356" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11" font-weight="600" fill="#E5E7EB" text-anchor="middle">PULSE DEV</text>
-
-  <!-- 7. QA -->
-  <rect x="120" y="170" width="88" height="36" rx="10" fill="#141816" stroke="rgba(128,199,118,0.45)" stroke-width="1.5" />
-  <text x="164" y="192" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="11" font-weight="600" fill="#E5E7EB" text-anchor="middle">QA / AST</text>
-
-  <!-- Central Core Hub -->
-  <circle cx="328" cy="318" r="76" fill="#111714" stroke="#255A41" stroke-width="2" />
-  <circle cx="328" cy="318" r="64" fill="#16211B" stroke="rgba(128,199,118,0.35)" stroke-width="1" />
-
-  <!-- Minimal Geometric Hexagon Emblem -->
-  <polygon points="328,274 364,295 364,337 328,358 292,337 292,295" fill="rgba(37,90,65,0.35)" stroke="#80C776" stroke-width="1.75" />
-  <circle cx="328" cy="316" r="6" fill="#80C776" />
-  <text x="328" y="346" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="1.5">DEEDOX</text>
-
-  <!-- Bottom Status Pill -->
-  <rect x="198" y="556" width="260" height="26" rx="13" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
-  <circle cx="218" cy="569" r="3.5" fill="#10B981" />
-  <text x="334" y="573" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#D1D5DB" text-anchor="middle" letter-spacing="0.8">LOCAL-FIRST EXECUTION</text>
+  <text x="328" y="572" font-family="'JetBrains Mono', monospace" font-size="11.5" fill="#686870" text-anchor="middle">Electron 34  |  React 19  |  TypeScript 5</text>
 </svg>
