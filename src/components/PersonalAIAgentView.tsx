@@ -5,11 +5,11 @@ import {
   ChevronDown, ChevronUp, Layers, HardDrive, AlertTriangle, Zap,
   Sliders, MessageSquare, Copy, CheckCircle2, Globe, Newspaper,
   Minus, Maximize2, X, Paperclip, ArrowUp, GitBranch, Info, Plus, Edit3, CheckSquare,
-  Users, Palette, Eye, LayoutGrid, FolderGit2, Star, Server
+  Users, Palette, Eye, LayoutGrid, FolderGit2, Star, Server, Download, FolderOpen
 } from 'lucide-react';
 import type { 
   ProjectConfig, ProjectRuntime, TerminalLog, MiniApp, 
-  PersonalAIAgentConfig, PersonalAIAgentPermissions, AgentChatMessage, AppSettings 
+  PersonalAIAgentConfig, PersonalAIAgentPermissions, AgentChatMessage, AppSettings, MarketplaceItem 
 } from '../types';
 import { AgentMiniature, MINIATURE_CATALOG, type MiniatureShapeId } from './AgentMiniature';
 import { BUILTIN_AGENTS, DEFAULT_PERMISSIONS } from '../data/agentPresets';
@@ -117,6 +117,14 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
   ]);
   const [inputPrompt, setInputPrompt] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [marketplaceCatalog, setMarketplaceCatalog] = useState<MarketplaceItem[]>([]);
+  const [copilotInstalledSlugs, setCopilotInstalledSlugs] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    window.electronAPI?.marketplaceGetCatalog?.().then((res) => {
+      if (res?.items) setMarketplaceCatalog(res.items);
+    }).catch(() => {});
+  }, []);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -315,6 +323,17 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
       sections.push('### Live Scraped News & GitHub Intelligence: [PERMISSION DENIED by user]');
     }
 
+    // aitmpl.com Marketplace Catalog Access
+    if (marketplaceCatalog.length > 0) {
+      const catalogSummary = marketplaceCatalog
+        .slice(0, 25)
+        .map((m) => `- [${m.type.toUpperCase()}] slug="${m.slug}" | "${m.title}" (${m.category}): ${m.description}`)
+        .join('\n');
+      sections.push(
+        `### Live Marketplace Catalog (aitmpl.com):\nYou can recommend any of these Skills, MCP Servers, or Specialist Agents. When recommending one for 1-click install, append [ACTION:INSTALL_SKILL:<slug>] at the end of your reply.\n${catalogSummary}`
+      );
+    }
+
     return sections.join('\n\n');
   };
 
@@ -346,6 +365,38 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
           config.selectedModel
         );
 
+        let replyText = response.reply || '';
+        let action: AgentChatMessage['suggestedAction'] = response.suggestedAction;
+
+        const skillTagMatch = replyText.match(/\[ACTION:INSTALL_SKILL:([^\]]+)\]/i);
+        if (skillTagMatch) {
+          const slug = skillTagMatch[1].trim();
+          replyText = replyText.replace(skillTagMatch[0], '').trim();
+          const matchedItem = marketplaceCatalog.find((m) => m.slug.toLowerCase() === slug.toLowerCase());
+          if (matchedItem) {
+            action = {
+              type: 'install_marketplace_item',
+              marketplaceSlug: matchedItem.slug,
+              marketplaceItem: matchedItem,
+              label: `Install ${matchedItem.title}`,
+            };
+          }
+        } else if (!action && marketplaceCatalog.length > 0) {
+          const matched = marketplaceCatalog.find(
+            (m) =>
+              replyText.toLowerCase().includes(m.slug.toLowerCase()) ||
+              replyText.toLowerCase().includes(m.title.toLowerCase())
+          );
+          if (matched) {
+            action = {
+              type: 'install_marketplace_item',
+              marketplaceSlug: matched.slug,
+              marketplaceItem: matched,
+              label: `Install ${matched.title}`,
+            };
+          }
+        }
+
         const aiMessage: AgentChatMessage = {
           id: `msg-${Date.now() + 1}`,
           role: 'assistant',
@@ -354,9 +405,9 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
           agentRole: activeAgent.role,
           miniatureShape: activeAgent.miniatureShape || 'circle',
           miniatureColor: activeAgent.miniatureColor || activeAgent.badgeColor,
-          content: response.reply,
+          content: replyText,
           timestamp: Date.now(),
-          suggestedAction: response.suggestedAction,
+          suggestedAction: action,
         };
 
         updateMessages([...nextMessages, aiMessage]);
@@ -1003,6 +1054,67 @@ Instructions:
                                 <Zap className="w-3 h-3 text-[#F5A623]" />
                                 <span>{msg.suggestedAction.label}</span>
                               </button>
+                            )}
+                            {msg.suggestedAction.type === 'install_marketplace_item' && msg.suggestedAction.marketplaceItem && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const item = msg.suggestedAction!.marketplaceItem!;
+                                    const customFolder = localStorage.getItem('deedox_marketplace_custom_folder') || '';
+                                    const targetPath = projects[0]?.path || customFolder;
+                                    if (window.electronAPI?.marketplaceInstallItem && targetPath) {
+                                      const res = await window.electronAPI.marketplaceInstallItem({ item, projectPath: targetPath });
+                                      if (res.success) {
+                                        const firstPath = res.installedPaths?.[0] || targetPath;
+                                        const lastSlash = Math.max(firstPath.lastIndexOf('\\'), firstPath.lastIndexOf('/'));
+                                        const folder = lastSlash > 0 ? firstPath.slice(0, lastSlash) : targetPath;
+                                        setCopilotInstalledSlugs((prev) => ({ ...prev, [item.slug]: folder }));
+                                        try {
+                                          const raw = localStorage.getItem('deedox_installed_marketplace_items');
+                                          const arr = raw ? JSON.parse(raw) : [];
+                                          const filtered = Array.isArray(arr) ? arr.filter((r: any) => r.id !== item.id) : [];
+                                          filtered.push({
+                                            id: item.id,
+                                            slug: item.slug,
+                                            title: item.title,
+                                            type: item.type,
+                                            targetFolder: folder,
+                                            installedPaths: res.installedPaths || [],
+                                            installedAt: new Date().toISOString(),
+                                          });
+                                          localStorage.setItem('deedox_installed_marketplace_items', JSON.stringify(filtered));
+                                        } catch {}
+                                      }
+                                    }
+                                  }}
+                                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                    isLight
+                                      ? 'bg-zinc-900 hover:bg-black text-white'
+                                      : 'bg-white hover:bg-zinc-200 text-zinc-950'
+                                  }`}
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>
+                                    {copilotInstalledSlugs[msg.suggestedAction.marketplaceItem.slug]
+                                      ? `Installed: ${msg.suggestedAction.marketplaceItem.title}`
+                                      : msg.suggestedAction.label}
+                                  </span>
+                                </button>
+                                {copilotInstalledSlugs[msg.suggestedAction.marketplaceItem.slug] && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const folder = copilotInstalledSlugs[msg.suggestedAction!.marketplaceItem!.slug];
+                                      window.electronAPI?.openPathInExplorer?.(folder);
+                                    }}
+                                    className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/20"
+                                  >
+                                    <FolderOpen className="w-3 h-3" />
+                                    <span>Open Folder</span>
+                                  </button>
+                                )}
+                              </div>
                             )}
                           </div>
                         )}

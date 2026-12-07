@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search, RefreshCw, Download, ExternalLink, X, Check,
-  FileText, Cpu, Bot, Lock, Folder, Sparkles, Terminal
+  FileText, Cpu, Bot, Lock, Folder, FolderOpen, Terminal, BookOpen, Store
 } from 'lucide-react';
-import type { MarketplaceItem, MarketplaceSyncProgress, ProjectConfig, PersonalAIAgentConfig } from '../types';
+import type {
+  MarketplaceItem,
+  MarketplaceSyncProgress,
+  ProjectConfig,
+  PersonalAIAgentConfig,
+  InstalledMarketplaceRecord,
+} from '../types';
 import { useMonetization } from '../contexts/MonetizationContext';
 import { DeedoxSponsorSlot } from './DeedoxSponsorSlot';
 
@@ -12,6 +18,9 @@ interface MarketplaceViewProps {
   currentTheme?: string;
   onRegisterAgent?: (agent: PersonalAIAgentConfig) => void;
 }
+
+export const INSTALLED_SKILLS_STORAGE_KEY = 'deedox_installed_marketplace_items';
+export const CUSTOM_FOLDER_STORAGE_KEY = 'deedox_marketplace_custom_folder';
 
 const WEB_FALLBACK_ITEMS: MarketplaceItem[] = [
   {
@@ -61,6 +70,12 @@ const WEB_FALLBACK_ITEMS: MarketplaceItem[] = [
   },
 ];
 
+function getParentFolder(filePath: string): string {
+  if (!filePath) return '';
+  const lastSlash = Math.max(filePath.lastIndexOf('\\'), filePath.lastIndexOf('/'));
+  return lastSlash > 0 ? filePath.slice(0, lastSlash) : filePath;
+}
+
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   projects,
   currentTheme = 'nova-dark',
@@ -76,16 +91,50 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   const [activeFilter, setActiveFilter] = useState<'all' | 'skill' | 'mcp' | 'agent'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(() => projects[0]?.id || '');
+
+  // Target selection: either a workspace project OR a custom folder path
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(() => projects[0]?.id || 'custom');
+  const [customFolder, setCustomFolder] = useState<string>(() => {
+    try {
+      return localStorage.getItem(CUSTOM_FOLDER_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+
   const [previewItem, setPreviewItem] = useState<MarketplaceItem | null>(null);
-  const [installedIds, setInstalledIds] = useState<Record<string, string[]>>({});
+  const [installedRecords, setInstalledRecords] = useState<Record<string, InstalledMarketplaceRecord>>(() => {
+    try {
+      const raw = localStorage.getItem(INSTALLED_SKILLS_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const map: Record<string, InstalledMarketplaceRecord> = {};
+        parsed.forEach((rec: InstalledMarketplaceRecord) => {
+          if (rec?.id) map[rec.id] = rec;
+        });
+        return map;
+      }
+      return parsed || {};
+    } catch {
+      return {};
+    }
+  });
   const [installFeedback, setInstallFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!selectedProjectId && projects.length > 0) {
-      setSelectedProjectId(projects[0].id);
+    if (selectedProjectId !== 'custom' && !projects.some((p) => p.id === selectedProjectId)) {
+      setSelectedProjectId(projects[0]?.id || 'custom');
     }
   }, [projects, selectedProjectId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(INSTALLED_SKILLS_STORAGE_KEY, JSON.stringify(Object.values(installedRecords)));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [installedRecords]);
 
   useEffect(() => {
     let mounted = true;
@@ -118,10 +167,39 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     };
   }, []);
 
+  const activeProject = projects.find((p) => p.id === selectedProjectId);
+  const targetFolderPath = selectedProjectId === 'custom'
+    ? customFolder
+    : activeProject?.path || customFolder;
+
+  const handleBrowseCustomFolder = async () => {
+    if (!window.electronAPI?.selectFolder) return;
+    const folder = await window.electronAPI.selectFolder();
+    if (folder) {
+      setCustomFolder(folder);
+      setSelectedProjectId('custom');
+      try {
+        localStorage.setItem(CUSTOM_FOLDER_STORAGE_KEY, folder);
+      } catch {}
+    }
+  };
+
+  const handleOpenFolder = (folderToOpen?: string) => {
+    const target = folderToOpen || targetFolderPath;
+    if (!target) {
+      setInstallFeedback('Select a project or custom folder first.');
+      setTimeout(() => setInstallFeedback(null), 3000);
+      return;
+    }
+    if (window.electronAPI?.openPathInExplorer) {
+      window.electronAPI.openPathInExplorer(target);
+    }
+  };
+
   const handleSyncLive = async () => {
     if (isSyncing) return;
     setIsSyncing(true);
-    setSyncProgress({ stage: 'Starting crawl of aitmpl.com...', fetchedCount: items.length });
+    setSyncProgress({ stage: 'Connecting to aitmpl.com...', fetchedCount: items.length });
     try {
       if (window.electronAPI?.marketplaceSync) {
         const res = await window.electronAPI.marketplaceSync();
@@ -129,7 +207,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         setSyncedAt(res.syncedAt);
         setInstallFeedback(`Synced ${res.items.length} items (${res.liveCount} live from aitmpl.com).`);
       } else {
-        setInstallFeedback('Live filesystem crawler runs inside the DEEDOX Desktop Electron app.');
+        setInstallFeedback('Live sync runs inside the DEEDOX Desktop Electron app.');
       }
     } catch {
       setInstallFeedback('Sync failed. Showing cached local catalog.');
@@ -153,8 +231,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     });
   }, [items, activeFilter, searchQuery]);
 
-  const activeProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
-
   const handleInstall = async (item: MarketplaceItem) => {
     const isLocked = isMonetizationEnabled && !isProUnlocked && item.tier === 'pro';
     if (isLocked) {
@@ -169,7 +245,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         name: item.title,
         role: String(cfg.role || item.category),
         miniatureShape: cfg.miniatureShape || 'octahedron-diamond',
-        miniatureColor: String(cfg.miniatureColor || '#70E000'),
+        miniatureColor: String(cfg.miniatureColor || '#10B981'),
         systemPrompt: String(cfg.systemPrompt || item.rawContent || item.description),
         temperature: 0.4,
         selectedModel: 'openrouter/free',
@@ -184,91 +260,149 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       });
     }
 
-    if (window.electronAPI?.marketplaceInstallItem && activeProject?.path) {
+    if (window.electronAPI?.marketplaceInstallItem && targetFolderPath) {
       const res = await window.electronAPI.marketplaceInstallItem({
         item,
-        projectPath: activeProject.path,
+        projectPath: targetFolderPath,
       });
       if (res.success) {
         if (res.registeredAgent && onRegisterAgent) {
           onRegisterAgent(res.registeredAgent);
         }
-        setInstalledIds((prev) => ({
+        const paths = res.installedPaths || [];
+        const resolvedFolder = paths.length > 0 ? getParentFolder(paths[0]) : targetFolderPath;
+        setInstalledRecords((prev) => ({
           ...prev,
-          [item.id]: res.installedPaths || ['Installed'],
+          [item.id]: {
+            id: item.id,
+            slug: item.slug,
+            title: item.title,
+            type: item.type,
+            targetFolder: resolvedFolder,
+            installedPaths: paths,
+            installedAt: new Date().toISOString(),
+          },
         }));
-        setInstallFeedback(`Installed ${item.title} into ${activeProject.name}`);
+        setInstallFeedback(`Installed ${item.title} into ${resolvedFolder}`);
       } else {
         setInstallFeedback(res.error || 'Installation failed.');
       }
     } else {
-      setInstalledIds((prev) => ({
+      setInstalledRecords((prev) => ({
         ...prev,
-        [item.id]: ['Registered in session'],
+        [item.id]: {
+          id: item.id,
+          slug: item.slug,
+          title: item.title,
+          type: item.type,
+          targetFolder: targetFolderPath || 'Session',
+          installedPaths: [],
+          installedAt: new Date().toISOString(),
+        },
       }));
-      setInstallFeedback(`Activated ${item.title} in workspace.`);
+      setInstallFeedback(
+        targetFolderPath
+          ? `Activated ${item.title} in ${targetFolderPath}.`
+          : `Activated ${item.title} in session. Select a folder to write files to disk.`
+      );
     }
 
-    setTimeout(() => setInstallFeedback(null), 4000);
+    setTimeout(() => setInstallFeedback(null), 4500);
   };
 
   const getTypeIcon = (type: MarketplaceItem['type']) => {
-    if (type === 'mcp') return <Cpu className="w-3.5 h-3.5 text-[#6B3CFF]" />;
-    if (type === 'agent') return <Bot className="w-3.5 h-3.5 text-[#70E000]" />;
-    return <FileText className="w-3.5 h-3.5 text-sky-400" />;
+    if (type === 'mcp') return <Cpu className="w-3.5 h-3.5 text-[#A0A0A5]" />;
+    if (type === 'agent') return <Bot className="w-3.5 h-3.5 text-emerald-500" />;
+    return <FileText className="w-3.5 h-3.5 text-[#A0A0A5]" />;
   };
 
   return (
     <div className={`flex-1 flex flex-col h-full overflow-hidden ${isLight ? 'bg-[#f8f8fa] text-zinc-900' : 'bg-[#080809] text-[#EDEDED]'}`}>
       {/* Header */}
       <div className={`px-6 py-4 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0 ${
-        isLight ? 'border-black/[0.06] bg-white/80' : 'border-white/[0.06] bg-[#0B0B0E]/90'
+        isLight ? 'border-black/[0.06] bg-white' : 'border-white/[0.06] bg-[#0D0D0E]'
       }`}>
         <div>
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#70E000]" />
-            <h1 className="text-base font-bold tracking-tight">aitmpl.com Live Marketplace</h1>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#70E000]/15 text-[#70E000] border border-[#70E000]/30">
+            <Store className={`w-4 h-4 ${isLight ? 'text-zinc-700' : 'text-[#A0A0A5]'}`} />
+            <h1 className="text-base font-bold tracking-tight">Marketplace</h1>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
+              isLight ? 'bg-zinc-100 text-zinc-700 border-zinc-200' : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
+            }`}>
               {items.length} Items
             </span>
           </div>
           <p className={`text-xs mt-0.5 ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>
-            Real-time Skills (.md), MCP Servers, and Specialist Agents synced locally for 1-click workspace installation.
+            Skills (.md), MCP servers, and specialist agents synced from aitmpl.com.
             {syncedAt ? ` Last synced: ${new Date(syncedAt).toLocaleTimeString()}` : ''}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {projects.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              <Folder className="w-3.5 h-3.5 text-[#8A8F98]" />
-              <select
-                value={selectedProjectId}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
-                className={`text-xs px-2.5 py-1.5 rounded-lg border outline-none ${
-                  isLight
-                    ? 'bg-white border-zinc-300 text-zinc-800'
-                    : 'bg-[#141416] border-white/10 text-[#EDEDED]'
-                }`}
-                title="Target project for 1-click install"
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    Target: {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Target Project / Custom Folder Selector */}
+          <div className="flex items-center gap-1.5">
+            <Folder className="w-3.5 h-3.5 text-[#8A8F98]" />
+            <select
+              value={selectedProjectId}
+              onChange={(e) => setSelectedProjectId(e.target.value)}
+              className={`text-xs px-2.5 py-1.5 rounded-lg border outline-none max-w-[190px] ${
+                isLight
+                  ? 'bg-white border-zinc-300 text-zinc-800'
+                  : 'bg-[#141416] border-white/10 text-[#EDEDED]'
+              }`}
+              title="Target folder for 1-click install"
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  Project: {p.name}
+                </option>
+              ))}
+              <option value="custom">
+                {customFolder ? `Custom: ${customFolder.split(/[/\\]/).pop()}` : 'Custom Folder...'}
+              </option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleBrowseCustomFolder}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1.5 ${
+              isLight
+                ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                : 'bg-[#141416] border-white/10 text-[#A0A0A5] hover:text-white hover:bg-[#1C1C1F]'
+            }`}
+            title={customFolder || 'Select any custom target folder'}
+          >
+            <Folder className="w-3.5 h-3.5" />
+            <span>Custom Folder</span>
+          </button>
+
+          {/* Direct 1-Click Open Target / Skills Folder Icon */}
+          <button
+            type="button"
+            onClick={() => handleOpenFolder()}
+            className={`p-1.5 rounded-lg border transition-colors ${
+              isLight
+                ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                : 'bg-[#141416] border-white/10 text-[#A0A0A5] hover:text-white hover:bg-[#1C1C1F]'
+            }`}
+            title={targetFolderPath ? `Open folder: ${targetFolderPath}` : 'Open target skills folder'}
+          >
+            <FolderOpen className="w-4 h-4" />
+          </button>
 
           <button
             type="button"
             onClick={handleSyncLive}
             disabled={isSyncing}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#70E000] text-[#050505] hover:bg-[#A3E635] transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 disabled:opacity-60 ${
+              isLight
+                ? 'bg-zinc-900 text-white hover:bg-black'
+                : 'bg-white text-zinc-950 hover:bg-zinc-200'
+            }`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Syncing aitmpl.com...' : 'Sync Live from aitmpl.com'}</span>
+            <span>{isSyncing ? 'Syncing...' : 'Sync Live'}</span>
           </button>
         </div>
       </div>
@@ -278,17 +412,54 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         {/* Contextual Sponsor Banner (Rendered ONLY when Demo Ads ON & Free Tier) */}
         <DeedoxSponsorSlot variant="banner" currentTheme={currentTheme} />
 
+        {/* Active Target Folder Path Bar */}
+        {targetFolderPath && (
+          <div className={`px-3.5 py-2 rounded-lg border flex items-center justify-between gap-2 text-[11px] ${
+            isLight ? 'bg-white border-zinc-200 text-zinc-600' : 'bg-[#121215] border-white/[0.06] text-[#8A8F98]'
+          }`}>
+            <div className="flex items-center gap-2 truncate">
+              <Folder className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate font-mono">{targetFolderPath}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleOpenFolder()}
+              className={`font-semibold inline-flex items-center gap-1 shrink-0 hover:underline ${
+                isLight ? 'text-zinc-900' : 'text-[#EDEDED]'
+              }`}
+            >
+              <FolderOpen className="w-3 h-3" />
+              <span>Open in Explorer</span>
+            </button>
+          </div>
+        )}
+
         {/* Live Progress / Feedback */}
         {(syncProgress && isSyncing) && (
-          <div className="px-4 py-2.5 rounded-xl border border-[#70E000]/30 bg-[#70E000]/10 text-xs flex items-center justify-between">
-            <span className="font-medium text-[#A3E635]">{syncProgress.stage}</span>
-            <span className="font-mono text-[#70E000]">{syncProgress.fetchedCount} indexed</span>
+          <div className={`px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between ${
+            isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-700' : 'bg-[#121215] border-white/[0.08] text-[#A0A0A5]'
+          }`}>
+            <span className="font-medium">{syncProgress.stage}</span>
+            <span className="font-mono">{syncProgress.fetchedCount} indexed</span>
           </div>
         )}
         {installFeedback && (
-          <div className="px-4 py-2.5 rounded-xl border border-[#6B3CFF]/40 bg-[#6B3CFF]/15 text-xs font-semibold text-[#c4b5fd] flex items-center gap-2">
-            <Check className="w-4 h-4 text-[#70E000]" />
-            <span>{installFeedback}</span>
+          <div className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
+            isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-[#121215] border-emerald-500/30 text-emerald-400'
+          }`}>
+            <div className="flex items-center gap-2">
+              <Check className="w-4 h-4 shrink-0" />
+              <span>{installFeedback}</span>
+            </div>
+            {targetFolderPath && (
+              <button
+                type="button"
+                onClick={() => handleOpenFolder()}
+                className="underline font-semibold shrink-0"
+              >
+                Open Folder
+              </button>
+            )}
           </div>
         )}
 
@@ -307,14 +478,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                   activeFilter === tab.id
                     ? isLight
-                      ? 'bg-zinc-900 text-white border-zinc-900'
-                      : 'bg-[#1C1C22] text-white border-white/20'
+                      ? 'bg-zinc-900 text-white border-zinc-900 font-semibold'
+                      : 'bg-[#1C1C1F] text-[#EDEDED] border-white/[0.12] font-semibold'
                     : isLight
                     ? 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900'
-                    : 'bg-[#121215] text-[#8A8F98] border-white/[0.06] hover:text-white'
+                    : 'bg-[#121215] text-[#8A8F98] border-white/[0.06] hover:text-[#EDEDED]'
                 }`}
               >
                 {tab.label}
@@ -342,7 +513,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredItems.map((item) => {
             const isLocked = isMonetizationEnabled && !isProUnlocked && item.tier === 'pro';
-            const isInstalled = Boolean(installedIds[item.id]);
+            const installedRec = installedRecords[item.id];
+            const isInstalled = Boolean(installedRec);
             return (
               <div
                 key={item.id}
@@ -362,10 +534,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </div>
                     {isMonetizationEnabled && (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase ${
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-mono font-semibold uppercase border ${
                           item.tier === 'pro'
-                            ? 'bg-[#6B3CFF]/20 text-[#c4b5fd] border border-[#6B3CFF]/40'
-                            : 'bg-[#70E000]/15 text-[#70E000] border border-[#70E000]/30'
+                            ? isLight
+                              ? 'bg-zinc-900 text-white border-zinc-900'
+                              : 'bg-white/10 text-white border-white/20'
+                            : isLight
+                            ? 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                            : 'bg-white/[0.04] text-[#8A8F98] border-white/[0.08]'
                         }`}
                       >
                         {item.tier}
@@ -373,7 +549,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     )}
                   </div>
 
-                  <h3 className="text-sm font-bold leading-snug mb-1.5">{item.title}</h3>
+                  <h3 className="text-sm font-semibold leading-snug mb-1.5">{item.title}</h3>
                   <p className={`text-xs leading-relaxed line-clamp-2 ${isLight ? 'text-zinc-600' : 'text-[#8A8F98]'}`}>
                     {item.description}
                   </p>
@@ -392,46 +568,61 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 mt-4 pt-3 border-t border-white/[0.06]">
+                <div className={`flex items-center gap-2 mt-4 pt-3 border-t ${isLight ? 'border-zinc-100' : 'border-white/[0.06]'}`}>
                   <button
                     type="button"
                     onClick={() => setPreviewItem(item)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center justify-center gap-1.5 ${
                       isLight
                         ? 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
                         : 'border-white/10 text-[#A0A0A5] hover:text-white hover:bg-white/[0.04]'
                     }`}
                   >
-                    Preview
+                    <BookOpen className="w-3 h-3" />
+                    <span>View Docs</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleInstall(item)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
-                      isLocked
-                        ? 'bg-[#6B3CFF] text-white hover:bg-[#7c52ff]'
-                        : isInstalled
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-[#70E000] text-[#050505] hover:bg-[#A3E635]'
-                    }`}
-                  >
-                    {isLocked ? (
-                      <>
-                        <Lock className="w-3 h-3" />
-                        <span>PRO</span>
-                      </>
-                    ) : isInstalled ? (
-                      <>
-                        <Check className="w-3 h-3" />
-                        <span>Installed</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-3 h-3" />
-                        <span>Install</span>
-                      </>
-                    )}
-                  </button>
+
+                  {isInstalled && installedRec.targetFolder ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenFolder(installedRec.targetFolder)}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors ${
+                        isLight
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                          : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
+                      }`}
+                      title={`Open installed folder: ${installedRec.targetFolder}`}
+                    >
+                      <FolderOpen className="w-3 h-3" />
+                      <span>Open Folder</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleInstall(item)}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                        isLocked
+                          ? isLight
+                            ? 'bg-zinc-800 text-white hover:bg-black'
+                            : 'bg-[#26262C] text-white border border-white/15 hover:bg-[#32323A]'
+                          : isLight
+                          ? 'bg-zinc-900 text-white hover:bg-black'
+                          : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                      }`}
+                    >
+                      {isLocked ? (
+                        <>
+                          <Lock className="w-3 h-3" />
+                          <span>PRO</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3 h-3" />
+                          <span>Install</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -439,7 +630,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         </div>
       </div>
 
-      {/* Preview Drawer */}
+      {/* Preview / Docs Drawer */}
       {previewItem && (
         <div className="fixed inset-0 z-[90] flex justify-end bg-black/65 backdrop-blur-sm">
           <div
@@ -450,7 +641,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             }`}
           >
             <div>
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/[0.08]">
+              <div className={`flex items-start justify-between gap-4 pb-4 border-b ${isLight ? 'border-zinc-200' : 'border-white/[0.08]'}`}>
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     {getTypeIcon(previewItem.type)}
@@ -463,7 +654,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreviewItem(null)}
-                  className="p-1.5 rounded-lg hover:bg-white/10 text-[#8A8F98] hover:text-white"
+                  className={`p-1.5 rounded-lg ${isLight ? 'hover:bg-zinc-100 text-zinc-500' : 'hover:bg-white/10 text-[#8A8F98] hover:text-white'}`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -475,7 +666,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
               {previewItem.envVars && previewItem.envVars.length > 0 && (
                 <div className="mt-4 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10">
-                  <div className="text-[11px] font-bold text-amber-400 mb-1 flex items-center gap-1.5">
+                  <div className="text-[11px] font-bold text-amber-500 mb-1 flex items-center gap-1.5">
                     <Terminal className="w-3.5 h-3.5" />
                     <span>Required Environment Variables</span>
                   </div>
@@ -491,7 +682,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
               <div className="mt-4">
                 <div className="text-[11px] font-mono uppercase text-[#8A8F98] mb-1.5">
-                  Markdown Instructions / Source
+                  Skill Documentation / Instructions
                 </div>
                 <pre
                   className={`p-3.5 rounded-xl border text-[11.5px] font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed ${
@@ -509,7 +700,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
                   <pre
                     className={`p-3.5 rounded-xl border text-[11.5px] font-mono overflow-x-auto leading-relaxed ${
-                      isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-800' : 'bg-[#080809] border-white/[0.08] text-[#A3E635]'
+                      isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-800' : 'bg-[#080809] border-white/[0.08] text-[#EDEDED]'
                     }`}
                   >
                     {JSON.stringify(previewItem.configJson, null, 2)}
@@ -518,7 +709,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               )}
             </div>
 
-            <div className="pt-4 mt-6 border-t border-white/[0.08] flex items-center justify-between gap-3">
+            <div className={`pt-4 mt-6 border-t flex items-center justify-between gap-3 flex-wrap ${isLight ? 'border-zinc-200' : 'border-white/[0.08]'}`}>
               <button
                 type="button"
                 onClick={() => {
@@ -534,14 +725,32 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <ExternalLink className="w-3 h-3" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleInstall(previewItem)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#70E000] text-[#050505] hover:bg-[#A3E635] inline-flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>1-Click Install to Workspace</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {installedRecords[previewItem.id]?.targetFolder && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenFolder(installedRecords[previewItem.id].targetFolder)}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 ${
+                      isLight ? 'border-zinc-300 text-zinc-800 hover:bg-zinc-100' : 'border-white/15 text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    <span>Open Folder</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleInstall(previewItem)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 ${
+                    isLight
+                      ? 'bg-zinc-900 text-white hover:bg-black'
+                      : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>1-Click Install</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

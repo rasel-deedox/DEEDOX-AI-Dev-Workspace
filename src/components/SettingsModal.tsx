@@ -51,6 +51,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setDemoAdsEnabled,
     simulatedTier,
     setSimulatedTier,
+    customAd,
+    setCustomAd,
   } = useMonetization();
   const [enablePcApps, setEnablePcApps] = useState(settings.enablePcApps !== false);
   const [enableWebApps, setEnableWebApps] = useState(settings.enableWebApps !== false);
@@ -618,10 +620,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className={`pt-3 border-t space-y-3 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Crown className="w-3.5 h-3.5 text-[#70E000]" />
+                  <Crown className="w-3.5 h-3.5 text-[#8A8F98]" />
                   <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Investor &amp; Judge Demo Controls</span>
                 </div>
-                <span className="text-[9.5px] font-mono px-2 py-0.5 rounded bg-[#70E000]/15 text-[#70E000] border border-[#70E000]/30">
+                <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded border ${
+                  isLight ? 'bg-zinc-100 text-zinc-600 border-zinc-200' : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
+                }`}>
                   Default OFF
                 </span>
               </div>
@@ -635,7 +639,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={isMonetizationEnabled} onChange={(e) => setMonetizationEnabled(e.target.checked)} className="sr-only peer" />
                   <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-[#70E000]'
+                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
                   }`}></div>
                 </label>
               </div>
@@ -649,7 +653,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={isDemoAdsEnabled} onChange={(e) => setDemoAdsEnabled(e.target.checked)} className="sr-only peer" />
                   <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-[#70E000]'
+                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
                   }`}></div>
                 </label>
               </div>
@@ -661,7 +665,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => setSimulatedTier('free')}
                   className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${
                     simulatedTier === 'free'
-                      ? 'border-[#6B3CFF] bg-[#6B3CFF]/15 font-bold text-white'
+                      ? isLight
+                        ? 'border-zinc-900 bg-zinc-100 font-bold text-zinc-900'
+                        : 'border-white/40 bg-[#1C1C22] font-bold text-white'
                       : isLight
                       ? 'border-zinc-200 bg-zinc-50 text-zinc-600'
                       : 'border-white/10 bg-white/[0.03] text-[#8A8F98]'
@@ -675,7 +681,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => setSimulatedTier('pro')}
                   className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${
                     simulatedTier === 'pro' || simulatedTier === 'team'
-                      ? 'border-[#70E000] bg-[#70E000]/15 font-bold text-[#70E000]'
+                      ? isLight
+                        ? 'border-zinc-900 bg-zinc-900 font-bold text-white'
+                        : 'border-white bg-white font-bold text-zinc-950'
                       : isLight
                       ? 'border-zinc-200 bg-zinc-50 text-zinc-600'
                       : 'border-white/10 bg-white/[0.03] text-[#8A8F98]'
@@ -684,6 +692,99 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div>Pro Tier ($12/mo, Ad-Free)</div>
                   <div className="text-[10px] font-normal opacity-75">Full catalog + zero ads</div>
                 </button>
+              </div>
+
+              {/* Custom Sponsor Ad & Image Editor */}
+              <div className={`mt-2 p-3 rounded-xl border space-y-2.5 ${
+                isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Custom Sponsor Ad &amp; Image</div>
+                    <div className={`text-[10px] ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>Customize ad copy and add any online or local image URL</div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(customAd?.enabled)}
+                      onChange={(e) => setCustomAd({ enabled: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
+                      isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
+                    }`}></div>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={customAd?.brand || ''}
+                    onChange={(e) => setCustomAd({ brand: e.target.value })}
+                    placeholder="Brand Name (e.g. DEEDOX Studio)"
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                      isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    value={customAd?.headline || ''}
+                    onChange={(e) => setCustomAd({ headline: e.target.value })}
+                    placeholder="Ad Headline"
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                      isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    value={customAd?.url || ''}
+                    onChange={(e) => setCustomAd({ url: e.target.value })}
+                    placeholder="Target URL (https://...)"
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                      isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                    }`}
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={customAd?.imageUrl || ''}
+                      onChange={(e) => setCustomAd({ imageUrl: e.target.value })}
+                      placeholder="Image URL (website or online image)"
+                      className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                        isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (window.electronAPI?.selectFile) {
+                          const filePath = await window.electronAPI.selectFile({
+                            title: 'Select Ad Image',
+                            filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }],
+                          });
+                          if (filePath) {
+                            const dataUrl = await window.electronAPI.readLocalImage?.(filePath);
+                            setCustomAd({ imageUrl: dataUrl || filePath });
+                          }
+                        }
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold shrink-0 ${
+                        isLight ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'bg-[#1C1C1F] border-white/10 text-[#EDEDED] hover:bg-[#26262C]'
+                      }`}
+                    >
+                      Browse
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={customAd?.body || ''}
+                  onChange={(e) => setCustomAd({ body: e.target.value })}
+                  placeholder="Short description text..."
+                  className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                    isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                  }`}
+                />
               </div>
             </div>
 

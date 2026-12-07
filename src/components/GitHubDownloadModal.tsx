@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  X, Download, Folder, GitBranch, Terminal, Play, 
+  X, Download, Folder, FolderOpen, GitBranch, Terminal, Play, 
   CheckCircle2, AlertCircle, RefreshCw, Sparkles, HardDrive, 
   ExternalLink, Zap, Activity, Trash2, RotateCcw, Square, 
-  Clock, Package, ListFilter, ArrowDownRight, Check
+  Clock, Package, ListFilter, ArrowDownRight, Check, Store
 } from 'lucide-react';
-import type { WorkspaceCategory, ProjectConfig, RepoDownloadItem, RepoDownloadProgressEvent } from '../types';
+import type { WorkspaceCategory, ProjectConfig, RepoDownloadItem, RepoDownloadProgressEvent, InstalledMarketplaceRecord } from '../types';
 
 interface GitHubDownloadModalProps {
   isOpen: boolean;
@@ -30,8 +30,20 @@ export const GitHubDownloadModal: React.FC<GitHubDownloadModalProps> = ({
 }) => {
   const isLight = currentTheme === 'soft-light';
 
-  // Active Tab: 'clone' (Input form) | 'manager' (Download Manager list)
-  const [activeTab, setActiveTab] = useState<'clone' | 'manager'>('clone');
+  // Active Tab: 'clone' (Input form) | 'manager' (Download Manager list) | 'skills' (Installed Marketplace Skills)
+  const [activeTab, setActiveTab] = useState<'clone' | 'manager' | 'skills'>('clone');
+  const [installedSkills, setInstalledSkills] = useState<InstalledMarketplaceRecord[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      const raw = localStorage.getItem('deedox_installed_marketplace_items');
+      const parsed = raw ? JSON.parse(raw) : [];
+      setInstalledSkills(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setInstalledSkills([]);
+    }
+  }, [isOpen, activeTab]);
 
   // Clone Form State
   const [repoUrl, setRepoUrl] = useState(initialRepoUrl);
@@ -528,6 +540,29 @@ export const GitHubDownloadModal: React.FC<GitHubDownloadModalProps> = ({
                   activeTab === 'manager' ? 'bg-black/20 text-zinc-950' : 'bg-white/10 text-white'
                 }`}>
                   {downloads.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('skills')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-2 transition-all border ${
+                activeTab === 'skills'
+                  ? isLight
+                    ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm font-bold'
+                    : 'bg-white text-zinc-950 border-white shadow-sm font-bold'
+                  : isLight
+                  ? 'bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 border-zinc-200'
+                  : 'bg-white/5 text-slate-400 hover:text-slate-200 hover:bg-white/10 border border-white/5'
+              }`}
+            >
+              <Store className="w-3.5 h-3.5" />
+              <span>Installed Skills</span>
+              {installedSkills.length > 0 && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                  activeTab === 'skills' ? 'bg-black/20 text-zinc-950' : 'bg-white/10 text-white'
+                }`}>
+                  {installedSkills.length}
                 </span>
               )}
             </button>
@@ -1072,6 +1107,74 @@ export const GitHubDownloadModal: React.FC<GitHubDownloadModalProps> = ({
                 <span>Active: <strong className="text-white font-bold">{activeDownloadsCount}</strong></span>
                 <span>Completed: <strong className="text-white font-bold">{downloads.filter((d) => d.status === 'completed').length}</strong></span>
               </div>
+              <button
+                onClick={onClose}
+                className={`px-4 py-1.5 rounded-xl font-medium transition-all ${
+                  isLight ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-zinc-200' : 'bg-white/10 hover:bg-white/15 text-slate-200'
+                }`}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Tab Content 3: Installed Marketplace Skills & MCPs */}
+        {activeTab === 'skills' && (
+          <div className="mt-3 flex-1 flex flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto pr-1 space-y-2.5">
+              {installedSkills.length === 0 ? (
+                <div className={`py-14 text-center text-xs ${isLight ? 'text-zinc-500' : 'text-slate-400'}`}>
+                  No Marketplace skills or MCPs installed yet. Open the Marketplace view to install skills into a project or custom folder.
+                </div>
+              ) : (
+                installedSkills.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
+                      isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#121215] border-white/[0.07]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center space-x-2">
+                        <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono uppercase font-semibold ${
+                          isLight ? 'bg-zinc-200 text-zinc-700' : 'bg-white/10 text-[#A0A0A5]'
+                        }`}>
+                          {rec.type}
+                        </span>
+                        <span className={`text-xs font-bold truncate ${isLight ? 'text-zinc-900' : 'text-white'}`}>
+                          {rec.title}
+                        </span>
+                      </div>
+                      <div className={`text-[11px] font-mono truncate mt-1 ${isLight ? 'text-zinc-500' : 'text-slate-400'}`}>
+                        {rec.installedPaths?.[0] || rec.targetFolder}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (rec.targetFolder && window.electronAPI?.openPathInExplorer) {
+                          window.electronAPI.openPathInExplorer(rec.targetFolder);
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center space-x-1.5 shrink-0 transition-all ${
+                        isLight
+                          ? 'bg-zinc-900 hover:bg-black text-white'
+                          : 'bg-white hover:bg-zinc-200 text-zinc-950'
+                      }`}
+                    >
+                      <FolderOpen className="w-3.5 h-3.5" />
+                      <span>Open Skill Folder</span>
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className={`pt-3 border-t flex items-center justify-between text-xs shrink-0 mt-3 ${
+              isLight ? 'border-zinc-200 text-zinc-600' : 'border-white/10 text-slate-400'
+            }`}>
+              <span>Installed Items: <strong className={isLight ? 'text-zinc-900' : 'text-white'}>{installedSkills.length}</strong></span>
               <button
                 onClick={onClose}
                 className={`px-4 py-1.5 rounded-xl font-medium transition-all ${

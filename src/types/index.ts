@@ -165,11 +165,23 @@ export interface AgentChatMessage {
   miniatureShape?: string;
   miniatureColor?: string;
   suggestedAction?: {
-    type: 'run_project' | 'stop_project' | 'run_command' | 'open_tab';
+    type: 'run_project' | 'stop_project' | 'run_command' | 'open_tab' | 'install_marketplace_item';
     projectId?: string;
     command?: string;
+    marketplaceSlug?: string;
+    marketplaceItem?: MarketplaceItem;
     label: string;
   };
+}
+
+export interface InstalledMarketplaceRecord {
+  id: string;
+  slug: string;
+  title: string;
+  type: 'skill' | 'mcp' | 'agent';
+  targetFolder: string;
+  installedPaths: string[];
+  installedAt: string;
 }
 
 export interface MultiAgentSession {

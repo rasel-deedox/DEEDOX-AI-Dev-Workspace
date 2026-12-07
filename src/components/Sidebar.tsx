@@ -214,10 +214,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <div className="flex items-center space-x-2">
-              <Store className="w-3.5 h-3.5 text-[#70E000]" />
+              <Store className="w-3.5 h-3.5 text-[#8A8F98]" />
               <span>Marketplace</span>
             </div>
-            <span className="text-[9px] px-1 rounded bg-[#70E000]/15 text-[#70E000] font-mono">SYNC</span>
+            <span className="text-[9px] px-1 rounded bg-white/[0.08] text-[#8A8F98] font-mono">SYNC</span>
           </button>
 
           {/* Installed PC Apps */}
@@ -448,30 +448,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="px-2 pb-2">
           {simulatedTier === 'free' ? (
             <div className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
-              isLight ? 'bg-white border-zinc-200' : 'bg-[#121216] border-white/[0.08]'
+              isLight ? 'bg-white border-zinc-200' : 'bg-[#121215] border-white/[0.08]'
             }`}>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#A0A0A5]">
+              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                isLight ? 'bg-zinc-100 text-zinc-700' : 'bg-white/10 text-[#A0A0A5]'
+              }`}>
                 FREE PLAN
               </span>
               <button
                 type="button"
                 onClick={() => openBillingModal()}
-                className="text-[10px] font-bold px-2 py-1 rounded bg-[#70E000] text-[#050505] hover:bg-[#A3E635] transition-colors"
+                className={`text-[10px] font-bold px-2 py-1 rounded transition-colors ${
+                  isLight ? 'bg-zinc-900 text-white hover:bg-black' : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                }`}
               >
-                Upgrade to Pro
+                Upgrade
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => openBillingModal()}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#70E000]/35 bg-[#70E000]/10 flex items-center justify-between text-[10.5px] font-bold text-[#70E000] hover:bg-[#70E000]/15 transition-colors"
+              className={`w-full px-2.5 py-1.5 rounded-lg border flex items-center justify-between text-[10.5px] font-bold transition-colors ${
+                isLight
+                  ? 'border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50'
+                  : 'border-white/[0.12] bg-[#18181D] text-[#EDEDED] hover:bg-[#1C1C22]'
+              }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <Crown className="w-3 h-3" />
+                <Crown className="w-3 h-3 text-emerald-500" />
                 <span>{simulatedTier === 'team' ? 'TEAM PRO' : 'PRO BUILDER'}</span>
               </span>
-              <span className="text-[9px] font-mono opacity-80">AD-FREE</span>
+              <span className="text-[9px] font-mono text-emerald-500">AD-FREE</span>
             </button>
           )}
         </div>
