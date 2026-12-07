@@ -961,7 +961,8 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                 return (
                   <div
                     key={article.id}
-                    className={`group relative flex flex-col justify-between h-[415px] rounded-xl border p-4 transition-all duration-200 overflow-hidden ${
+                    onClick={() => handleOpenReader(article)}
+                    className={`group relative flex flex-col justify-between h-[415px] rounded-xl border p-4 transition-all duration-200 overflow-hidden cursor-pointer ${
                       isLight 
                         ? 'bg-white border-black/[0.08] hover:border-black/[0.18] hover:shadow-lg' 
                         : 'bg-[#121215] border-white/[0.07] hover:bg-[#16161B] hover:border-white/[0.16] hover:shadow-2xl hover:shadow-black/50'
@@ -1035,9 +1036,8 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
 
                         {/* Title - Fixed 2-Line Height */}
                         <h3
-                          onClick={() => handleOpenReader(article)}
-                          className={`h-10 shrink-0 text-sm font-semibold transition-colors cursor-pointer leading-snug mb-1.5 line-clamp-2 overflow-hidden ${
-                            isLight ? 'text-zinc-900 hover:text-black' : 'text-[#EDEDED] hover:text-white'
+                          className={`h-10 shrink-0 text-sm font-semibold transition-colors leading-snug mb-1.5 line-clamp-2 overflow-hidden ${
+                            isLight ? 'text-zinc-900 group-hover:text-black' : 'text-[#EDEDED] group-hover:text-white'
                           }`}
                           title={displayTitle}
                         >
@@ -1074,7 +1074,10 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                         <div className="flex items-center space-x-1">
                           {/* AI Summarize Quick Icon */}
                           <button
-                            onClick={() => handleToggleCardSummary(article)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleCardSummary(article);
+                            }}
                             className={`p-1.5 rounded-lg border transition-all ${
                               isSummaryExpanded
                                 ? isLight
@@ -1086,12 +1089,15 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                             }`}
                             title="AI Quick Summary / সারসংক্ষেপ"
                           >
-                            <Sparkles className={`w-3.5 h-3.5 ${isSummaryExpanded ? (isLight ? 'text-zinc-900' : 'text-[#EDEDED]') : 'text-[#8A8F98]'}`} />
+                            <Sparkles className={`w-3.5 h-3.5 ${isSummarizing ? 'animate-spin' : ''} ${isSummaryExpanded ? (isLight ? 'text-zinc-900' : 'text-[#EDEDED]') : 'text-[#8A8F98]'}`} />
                           </button>
 
                           {/* Card Quick Translate Button */}
                           <button
-                            onClick={(e) => handleToggleCardLanguage(e, article)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleCardLanguage(e, article);
+                            }}
                             className={`p-1.5 rounded-lg border transition-colors ${
                               isCardTranslated
                                 ? isLight
@@ -1108,7 +1114,10 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
 
                           {/* Share link button */}
                           <button
-                            onClick={() => handleCopyLink(article)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCopyLink(article);
+                            }}
                             className={`p-1.5 rounded-lg border transition-colors ${
                               isLight
                                 ? 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 border-transparent'
@@ -1125,7 +1134,10 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
 
                           {/* Read In-App Clean Button */}
                           <button
-                            onClick={() => handleOpenReader(article)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenReader(article);
+                            }}
                             className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                               isLight
                                 ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border-zinc-200'
@@ -1141,7 +1153,9 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
 
                     {/* Collapsible AI Summary Overlay on Card (Non-Distorting Symmetrical Card Overlay) */}
                     {isSummaryExpanded && (
-                      <div className={`absolute inset-x-3 bottom-3 top-[188px] z-30 rounded-xl p-3.5 border shadow-2xl flex flex-col justify-between backdrop-blur-xl animate-in fade-in duration-200 ${
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className={`absolute inset-x-3 bottom-3 top-[188px] z-30 rounded-xl p-3.5 border shadow-2xl flex flex-col justify-between backdrop-blur-xl animate-in fade-in duration-200 cursor-default ${
                         isLight 
                           ? 'bg-white/98 border-black/[0.12] text-zinc-900 shadow-zinc-300' 
                           : 'bg-[#121215]/98 border-white/[0.14] text-[#EDEDED] shadow-black'
@@ -1150,7 +1164,7 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                           isLight ? 'border-black/[0.08]' : 'border-white/[0.08]'
                         }`}>
                           <div className="flex items-center space-x-1.5 font-semibold text-xs">
-                            <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+                            <Sparkles className={`w-3.5 h-3.5 ${isSummarizing ? 'animate-spin' : ''} ${isLight ? 'text-zinc-900' : 'text-[#EDEDED]'}`} />
                             <span>{currentLang === 'bn' ? 'এআই সারসংক্ষেপ' : 'AI Executive Summary'}</span>
                           </div>
                           <div className="flex items-center space-x-1.5">
@@ -1163,7 +1177,7 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                               }`}
                               title="Discuss in AI Copilot"
                             >
-                              <Bot className="w-3 h-3 text-[#5E6AD2]" />
+                              <Bot className={`w-3 h-3 ${isLight ? 'text-zinc-700' : 'text-[#8A8F98]'}`} />
                               <span>Ask AI</span>
                             </button>
                             <button
@@ -1177,9 +1191,28 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                         </div>
                         <div className="flex-1 overflow-y-auto space-y-1 text-xs pr-1">
                           {isSummarizing ? (
-                            <div className="flex items-center space-x-2 py-4 text-[#8A8F98] animate-pulse">
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              <span>{currentLang === 'bn' ? 'এআই সারসংক্ষেপ তৈরি করছে...' : 'AI synthesizing key takeaways...'}</span>
+                            <div className="py-2 space-y-3">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                  <span className="relative flex h-2 w-2">
+                                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isLight ? 'bg-zinc-900' : 'bg-white'}`} />
+                                    <span className={`relative inline-flex rounded-full h-2 w-2 ${isLight ? 'bg-zinc-900' : 'bg-white'}`} />
+                                  </span>
+                                  <span className={`text-[11px] font-medium tracking-wide ${isLight ? 'text-zinc-700' : 'text-[#EDEDED]'}`}>
+                                    {currentLang === 'bn' ? 'এআই চিন্তা করছে ও সারসংক্ষেপ তৈরি করছে' : 'AI Thinking & Summarizing'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center space-x-1">
+                                  <span className={`w-1 h-1 rounded-full animate-bounce ${isLight ? 'bg-zinc-500' : 'bg-[#8A8F98]'}`} style={{ animationDelay: '0ms' }} />
+                                  <span className={`w-1 h-1 rounded-full animate-bounce ${isLight ? 'bg-zinc-500' : 'bg-[#8A8F98]'}`} style={{ animationDelay: '150ms' }} />
+                                  <span className={`w-1 h-1 rounded-full animate-bounce ${isLight ? 'bg-zinc-500' : 'bg-[#8A8F98]'}`} style={{ animationDelay: '300ms' }} />
+                                </div>
+                              </div>
+                              <div className="space-y-2 pt-1">
+                                <div className={`h-2.5 w-[92%] rounded-full animate-pulse ${isLight ? 'bg-zinc-200' : 'bg-white/[0.08]'}`} style={{ animationDelay: '0ms' }} />
+                                <div className={`h-2.5 w-[78%] rounded-full animate-pulse ${isLight ? 'bg-zinc-200' : 'bg-white/[0.07]'}`} style={{ animationDelay: '150ms' }} />
+                                <div className={`h-2.5 w-[64%] rounded-full animate-pulse ${isLight ? 'bg-zinc-200' : 'bg-white/[0.06]'}`} style={{ animationDelay: '300ms' }} />
+                              </div>
                             </div>
                           ) : (
                             <div className="space-y-1 text-xs">
@@ -1409,7 +1442,7 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                   }`}
                   title="AI Key Insights Summary"
                 >
-                  <Sparkles className={`w-3.5 h-3.5 ${isReaderSummaryOpen ? (isLight ? 'text-zinc-900' : 'text-[#EDEDED]') : 'text-[#8A8F98]'}`} />
+                  <Sparkles className={`w-3.5 h-3.5 ${isReaderSummarizing ? 'animate-spin' : ''} ${isReaderSummaryOpen ? (isLight ? 'text-white' : 'text-[#EDEDED]') : 'text-[#8A8F98]'}`} />
                   <span>{readerLang === 'bn' ? 'এআই সারসংক্ষেপ' : 'AI Summary'}</span>
                 </button>
 
@@ -1536,9 +1569,28 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
                     </button>
                   </div>
                   {isReaderSummarizing ? (
-                    <div className="flex items-center space-x-2 py-3 text-[#8A8F98] animate-pulse">
-                      <RefreshCw className="w-4 h-4 animate-spin text-[#8A8F98]" />
-                      <span>{readerLang === 'bn' ? 'সম্পূর্ণ আর্টিকেল থেকে এআই ইনসাইট বিশ্লেষণ করছে...' : 'Synthesizing article insights with AI...'}</span>
+                    <div className="py-2 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2.5">
+                          <span className="relative flex h-2.5 w-2.5">
+                            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isLight ? 'bg-zinc-900' : 'bg-white'}`} />
+                            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isLight ? 'bg-zinc-900' : 'bg-white'}`} />
+                          </span>
+                          <span className={`text-xs font-medium ${isLight ? 'text-zinc-800' : 'text-[#EDEDED]'}`}>
+                            {readerLang === 'bn' ? 'এআই চিন্তা করছে ও আর্টিকেল বিশ্লেষণ করছে' : 'AI Thinking & Synthesizing Insights'}
+                          </span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <span className={`w-1.5 h-1.5 rounded-full animate-bounce ${isLight ? 'bg-zinc-500' : 'bg-[#8A8F98]'}`} style={{ animationDelay: '0ms' }} />
+                          <span className={`w-1.5 h-1.5 rounded-full animate-bounce ${isLight ? 'bg-zinc-500' : 'bg-[#8A8F98]'}`} style={{ animationDelay: '150ms' }} />
+                          <span className={`w-1.5 h-1.5 rounded-full animate-bounce ${isLight ? 'bg-zinc-500' : 'bg-[#8A8F98]'}`} style={{ animationDelay: '300ms' }} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className={`h-2.5 w-[92%] rounded-full animate-pulse ${isLight ? 'bg-zinc-200' : 'bg-white/[0.08]'}`} style={{ animationDelay: '0ms' }} />
+                        <div className={`h-2.5 w-[80%] rounded-full animate-pulse ${isLight ? 'bg-zinc-200' : 'bg-white/[0.07]'}`} style={{ animationDelay: '150ms' }} />
+                        <div className={`h-2.5 w-[66%] rounded-full animate-pulse ${isLight ? 'bg-zinc-200' : 'bg-white/[0.06]'}`} style={{ animationDelay: '300ms' }} />
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-1.5 text-xs">
