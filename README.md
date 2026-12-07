@@ -12,9 +12,9 @@ Watch the complete live walkthrough and feature demonstration of **DEEDOX AI Dev
 
 
 
-[![DEEDOX AI Dev Workspace — Official Demo Walkthrough](https://img.youtube.com/vi/imv1OuP2YzE/maxresdefault.jpg)](https://youtu.be/imv1OuP2YzE)
+[![DEEDOX AI Dev Workspace — Official Demo Walkthrough](https://img.youtube.com/vi/SsyNbw1Czk0/maxresdefault.jpg)](https://youtu.be/SsyNbw1Czk0?si=yXfWJSX_4fpwjcpP)
 
-▶️ **[Click to Watch Full Video on YouTube: https://youtu.be/imv1OuP2YzE](https://youtu.be/imv1OuP2YzE)**
+▶️ **[Click to Watch Full Video on YouTube: https://youtu.be/SsyNbw1Czk0?si=yXfWJSX_4fpwjcpP](https://youtu.be/SsyNbw1Czk0?si=yXfWJSX_4fpwjcpP)**
 
 > **Key Capabilities Demonstrated in the Video:**
 > - **Sovereign Desktop UI & Launcher:** Apple Liquid Glass design, instant app launching, and dock integration.
