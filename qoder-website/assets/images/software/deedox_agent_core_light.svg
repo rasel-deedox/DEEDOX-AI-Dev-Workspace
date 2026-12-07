@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 636" width="656" height="636">
+  <!-- Day Mode: Clean White Bento Card -->
+  <rect x="16" y="16" width="624" height="604" rx="18" fill="#FFFFFF" stroke="rgba(0,0,0,0.09)" stroke-width="1.5" />
+
+  <!-- Top Bar -->
+  <rect x="44" y="44" width="568" height="52" rx="12" fill="#F7F7F8" stroke="rgba(0,0,0,0.07)" stroke-width="1" />
+  <circle cx="70" cy="70" r="5" fill="#255A41" />
+  <text x="88" y="75" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#18181B">DEEDOX AI Dev Workspace</text>
+  <rect x="488" y="57" width="108" height="26" rx="13" fill="rgba(37,90,65,0.1)" stroke="rgba(37,90,65,0.28)" stroke-width="1" />
+  <text x="542" y="74" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#255A41" text-anchor="middle">ACTIVE • v1.0</text>
+
+  <!-- Card 1: Pulse Watchdog + Live Sparkline & Port Pills -->
+  <rect x="44" y="118" width="568" height="132" rx="14" fill="#F9FAFB" stroke="rgba(0,0,0,0.07)" stroke-width="1" />
+  <text x="68" y="148" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#255A41">01  PULSE WATCHDOG</text>
+  <text x="68" y="176" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="700" fill="#18181B">Localhost Port &amp; Process Telemetry</text>
+  <!-- Visual Port Pills -->
+  <rect x="68" y="196" width="68" height="28" rx="7" fill="#FFFFFF" stroke="rgba(37,90,65,0.3)" stroke-width="1" />
+  <circle cx="82" cy="210" r="3" fill="#10B981" />
+  <text x="108" y="214" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#18181B" text-anchor="middle">:5173</text>
+
+  <rect x="144" y="196" width="68" height="28" rx="7" fill="#FFFFFF" stroke="rgba(37,90,65,0.3)" stroke-width="1" />
+  <circle cx="158" cy="210" r="3" fill="#10B981" />
+  <text x="184" y="214" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#18181B" text-anchor="middle">:3000</text>
+
+  <rect x="220" y="196" width="68" height="28" rx="7" fill="#FFFFFF" stroke="rgba(37,90,65,0.3)" stroke-width="1" />
+  <circle cx="234" cy="210" r="3" fill="#10B981" />
+  <text x="260" y="214" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#18181B" text-anchor="middle">:8080</text>
+
+  <!-- Minimal Telemetry Sparkline -->
+  <rect x="424" y="142" width="164" height="82" rx="10" fill="#FFFFFF" stroke="rgba(0,0,0,0.08)" stroke-width="1" />
+  <polyline points="438,204 458,196 476,200 496,178 516,184 536,164 556,170 574,158" fill="none" stroke="#255A41" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="574" cy="158" r="3.5" fill="#10B981" />
+  <text x="438" y="160" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#6B7280">CPU 14%  |  0 COLLISIONS</text>
+
+  <!-- Card 2: Multi-Agent Studio + 7-Persona Visual Dots -->
+  <rect x="44" y="268" width="568" height="132" rx="14" fill="#F9FAFB" stroke="rgba(0,0,0,0.07)" stroke-width="1" />
+  <text x="68" y="298" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#255A41">02  MULTI-AGENT STUDIO</text>
+  <text x="68" y="326" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="700" fill="#18181B">7 Specialist Personas &amp; AST Self-Healing</text>
+  <text x="68" y="348" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="12.5" fill="#52525B">Consensus review &amp; 1-click unified diff repair</text>
+  <!-- 7 Agent Avatar Nodes -->
+  <circle cx="80" cy="374" r="10" fill="#255A41" stroke="#10B981" stroke-width="1.5" />
+  <circle cx="106" cy="374" r="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+  <circle cx="132" cy="374" r="10" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="1.5" />
+  <circle cx="158" cy="374" r="10" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+  <circle cx="184" cy="374" r="10" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" />
+  <circle cx="210" cy="374" r="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5" />
+  <circle cx="236" cy="374" r="10" fill="#F0F9FF" stroke="#0EA5E9" stroke-width="1.5" />
+  <text x="260" y="378" font-family="'JetBrains Mono', monospace" font-size="11" fill="#52525B">7 / 7 Ready</text>
+
+  <!-- Mini Diff Visual Box -->
+  <rect x="424" y="292" width="164" height="82" rx="10" fill="#FFFFFF" stroke="rgba(0,0,0,0.08)" stroke-width="1" />
+  <rect x="436" y="308" width="96" height="8" rx="4" fill="rgba(239,68,68,0.22)" />
+  <rect x="436" y="324" width="128" height="8" rx="4" fill="rgba(16,185,129,0.28)" />
+  <rect x="436" y="340" width="110" height="8" rx="4" fill="rgba(16,185,129,0.2)" />
+  <text x="436" y="364" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#255A41" font-weight="700">✓ AST Patch Verified</text>
+
+  <!-- Card 3: Local-First Sovereignty -->
+  <rect x="44" y="418" width="568" height="122" rx="14" fill="#F9FAFB" stroke="rgba(0,0,0,0.07)" stroke-width="1" />
+  <text x="68" y="448" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#255A41">03  LOCAL-FIRST SOVEREIGNTY</text>
+  <text x="68" y="476" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="15" font-weight="700" fill="#18181B">Offline Ollama Runtime &amp; Encrypted Vault</text>
+  <text x="68" y="500" font-family="'Instrument Sans', -apple-system, sans-serif" font-size="12.5" fill="#52525B">Source code, .env keys, and terminal logs stay on disk</text>
+  <!-- Visual Shield Pill -->
+  <rect x="460" y="452" width="128" height="52" rx="10" fill="rgba(37,90,65,0.08)" stroke="rgba(37,90,65,0.28)" stroke-width="1" />
+  <path d="M482 468 L492 472 L492 481 C492 487 487 492 482 494 C477 492 472 487 472 481 L472 472 Z" fill="none" stroke="#255A41" stroke-width="1.8" />
+  <text x="504" y="476" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="700" fill="#18181B">AIR-GAPPED</text>
+  <text x="504" y="492" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#255A41" font-weight="600">0% Cloud Leak</text>
+
+  <!-- Footer Strip -->
+  <text x="328" y="582" font-family="'JetBrains Mono', monospace" font-size="11.5" fill="#71717A" text-anchor="middle">Electron 34  |  React 19  |  TypeScript 5</text>
+</svg>

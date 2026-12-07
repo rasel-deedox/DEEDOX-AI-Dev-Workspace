@@ -312,6 +312,13 @@ function initThemeToggle() {
     if (demoThemeIcon) demoThemeIcon.textContent = isDark ? '🌙' : '☀️';
     if (demoThemeText) demoThemeText.textContent = isDark ? 'Night Mode' : 'Day Mode';
 
+    // Synchronize theme-aware SVG card (Day = white, Night = obsidian dark)
+    document.querySelectorAll('img[src*="deedox_agent_core"]').forEach((img) => {
+      img.src = isDark
+        ? 'assets/images/software/deedox_agent_core.svg'
+        : 'assets/images/software/deedox_agent_core_light.svg';
+    });
+
     // Synchronize to the embedded demo app iframe
     syncThemeToIframe(isDark ? 'nova-dark' : 'soft-light');
     if (window.renderMobileSlide) window.renderMobileSlide();
