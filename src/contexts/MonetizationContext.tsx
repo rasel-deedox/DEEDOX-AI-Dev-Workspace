@@ -19,6 +19,7 @@ export interface AuthUserProfile {
   plan: SimulatedTier;
   subscriptionStatus: 'active' | 'none';
   isJudgeDemo?: boolean;
+  passkeyToken?: string;
   syncMode: 'online' | 'offline';
   updatedAt: string;
 }
@@ -122,7 +123,18 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const [isBillingModalOpen, setIsBillingModalOpen] = useState(false);
   const [billingReason, setBillingReason] = useState<string | null>(null);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.authUser?.uid || parsed?.authUser?.passkeyToken) return false;
+      }
+      return !localStorage.getItem('deedox_auth_prompt_dismissed');
+    } catch {
+      return false;
+    }
+  });
   const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
 
   // Hydrate from Electron entitlement-cache.json on mount
@@ -231,7 +243,12 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
-  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
+  const closeAuthModal = useCallback(() => {
+    try {
+      localStorage.setItem('deedox_auth_prompt_dismissed', '1');
+    } catch {}
+    setIsAuthModalOpen(false);
+  }, []);
 
   const openCheckoutModal = useCallback((target: Omit<CheckoutTarget, 'isOpen'>) => {
     setCheckoutState({ ...target, isOpen: true });

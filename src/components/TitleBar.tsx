@@ -241,29 +241,29 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           <span>New Project</span>
         </button>
 
-        {/* Phase 2: Account & Tier Profile Pill */}
-        {(isMonetizationEnabled || authUser) && (
-          <button
-            onClick={openAuthModal}
-            className={`flex items-center space-x-1.5 px-2 py-1 rounded-md border text-[11px] font-medium transition-all ${
-              isLight
-                ? 'bg-zinc-50 border-zinc-200 text-zinc-800 hover:bg-zinc-100'
-                : 'bg-[#121215] border-white/[0.08] text-[#EDEDED] hover:bg-[#1A1A1F]'
-            }`}
-            title={
-              authUser
-                ? `${authUser.email} (${authUser.syncMode === 'online' ? 'Online • Synced' : 'Offline • Local Cache'})`
-                : 'Sign in or use Hackathon Judge Demo Account'
-            }
-          >
-            {simulatedTier === 'pro' || simulatedTier === 'team' ? (
-              <Crown className="w-3 h-3 text-[#F5A623]" />
-            ) : (
-              <User className="w-3 h-3 text-[#8A8F98]" />
-            )}
-            <span className="max-w-[95px] truncate">
-              {authUser ? authUser.displayName : 'Account'}
-            </span>
+        {/* Account & Tier Profile Pill (Always accessible) */}
+        <button
+          onClick={openAuthModal}
+          className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-all ${
+            isLight
+              ? 'bg-zinc-50 border-zinc-200 text-zinc-800 hover:bg-zinc-100'
+              : 'bg-[#121215] border-white/[0.08] text-[#EDEDED] hover:bg-[#1A1A1F]'
+          }`}
+          title={
+            authUser
+              ? `${authUser.email} (${authUser.syncMode === 'online' ? 'Online | Synced' : 'Offline | Local Cache'})`
+              : 'Sign in with Google or Email OTP'
+          }
+        >
+          {simulatedTier === 'pro' || simulatedTier === 'team' ? (
+            <Crown className="w-3 h-3 text-[#F5A623]" />
+          ) : (
+            <User className="w-3 h-3 text-[#8A8F98]" />
+          )}
+          <span className="max-w-[95px] truncate">
+            {authUser ? authUser.displayName : 'Sign In'}
+          </span>
+          {(isMonetizationEnabled || authUser) && (
             <span
               className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
                 simulatedTier === 'pro' || simulatedTier === 'team'
@@ -275,8 +275,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             >
               {simulatedTier.toUpperCase()}
             </span>
-          </button>
-        )}
+          )}
+        </button>
 
         {/* Settings Button */}
         <button

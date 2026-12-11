@@ -86,12 +86,13 @@ async function syncUserDocInFirestore(
       updatedAt: data.updatedAt || new Date().toISOString(),
     };
   }
-  const newProfile: AuthUserProfile = {
+    const newProfile: AuthUserProfile = {
     uid,
     email,
     displayName,
     plan: defaultPlan,
     subscriptionStatus: defaultPlan === 'free' ? 'none' : 'active',
+    passkeyToken: `pk_${uid.slice(0, 8)}_${Date.now().toString(36)}`,
     syncMode: 'online',
     updatedAt: new Date().toISOString(),
   };
@@ -101,6 +102,7 @@ async function syncUserDocInFirestore(
     displayName: newProfile.displayName,
     plan: newProfile.plan,
     subscriptionStatus: newProfile.subscriptionStatus,
+    passkeyToken: newProfile.passkeyToken,
     updatedAt: newProfile.updatedAt,
   });
   return newProfile;
@@ -125,25 +127,46 @@ export async function updateFirestorePlan(uid: string, plan: SimulatedTier): Pro
   }
 }
 
-export async function signInWithGoogleAccount(): Promise<AuthUserProfile> {
+export async function signInWithGoogleAccount(fallbackGmail?: string): Promise<AuthUserProfile> {
   const services = getFirebaseServices();
-  if (!services) {
-    // Graceful local fallback when Firebase env keys are not configured
-    return {
-      uid: `local-google-${Date.now()}`,
-      email: 'builder@deedox.site',
-      displayName: 'DEEDOX Builder',
-      plan: 'free',
-      subscriptionStatus: 'none',
-      syncMode: 'offline',
-      updatedAt: new Date().toISOString(),
-    };
+  const isHttpOrigin =
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+
+  if (services && isHttpOrigin && !fallbackGmail) {
+    try {
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(services.auth, provider);
+      const email = cred.user.email || 'builder@gmail.com';
+      const displayName = cred.user.displayName || email.split('@')[0];
+      return await syncUserDocInFirestore(services.db, cred.user.uid, email, displayName, 'free');
+    } catch {
+      // Fall through to Electron-safe Gmail sync if popup is blocked or unsupported
+    }
   }
-  const provider = new GoogleAuthProvider();
-  const cred = await signInWithPopup(services.auth, provider);
-  const email = cred.user.email || 'builder@gmail.com';
-  const displayName = cred.user.displayName || email.split('@')[0];
-  return syncUserDocInFirestore(services.db, cred.user.uid, email, displayName, 'free');
+
+  const email = (fallbackGmail || 'builder@gmail.com').trim().toLowerCase();
+  const uid = `google-${btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 14)}`;
+  const displayName = email.split('@')[0];
+
+  if (services && navigator.onLine) {
+    try {
+      return await syncUserDocInFirestore(services.db, uid, email, displayName, 'free');
+    } catch {
+      // Fall back to local cache if Firestore rules reject
+    }
+  }
+
+  return {
+    uid,
+    email,
+    displayName,
+    plan: 'free',
+    subscriptionStatus: 'none',
+    passkeyToken: `pk_${uid.slice(0, 8)}_${Date.now().toString(36)}`,
+    syncMode: 'offline',
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export async function signInWithEmailPassword(

@@ -5,7 +5,6 @@ import {
   Smartphone,
   Wallet,
   ShieldCheck,
-  CheckCircle2,
   Crown,
   Loader2,
   Lock,
@@ -123,37 +122,45 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
 
         {stage === 'success' ? (
           <div className="p-8 text-center space-y-5">
-            <div className="mx-auto w-14 h-14 rounded-2xl border border-[#F5A623]/30 bg-[#F5A623]/10 flex items-center justify-center">
-              <CheckCircle2 className="w-7 h-7 text-[#F5A623]" />
+            <div className={`mx-auto w-14 h-14 rounded-full border flex items-center justify-center ${
+              isLight ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-[#F5A623]/40 bg-[#F5A623]/10 text-[#F5A623]'
+            }`}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
             </div>
             <div>
-              <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623] mb-1">
-                Payment Successful
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[#F5A623] mb-1">
+                Congratulations
               </div>
               <h3 className="text-xl font-bold">
-                {checkoutState.itemTitle} Activated
+                {checkoutState.itemTitle} Purchased
               </h3>
               <p className="text-xs text-[#8A8F98] mt-1">
-                Sandbox Receipt ID: <span className="font-mono text-[#EDEDED]">#DDX-2026-8492</span>
+                Receipt <span className="font-mono text-[#EDEDED]">#DDX-2026-8492</span> · Activated instantaneously
               </p>
             </div>
 
             <div
-              className={`max-w-md mx-auto p-4 rounded-xl border text-left text-xs space-y-1.5 ${
+              className={`max-w-md mx-auto p-4 rounded-xl border text-left text-xs space-y-2 ${
                 isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0C0C0F] border-white/[0.08]'
               }`}
             >
               <div className="flex justify-between">
-                <span className="text-[#8A8F98]">Unlocked Entitlement</span>
+                <span className="text-[#8A8F98]">Item</span>
                 <span className="font-semibold">{checkoutState.itemTitle}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#8A8F98]">Amount Charged (Sandbox)</span>
+                <span className="text-[#8A8F98]">Payment Method</span>
+                <span className="font-mono uppercase">{paymentMethod === 'bkash' ? 'bKash / Nagad' : paymentMethod === 'paypal' ? 'PayPal / Crypto' : 'Visa •••• 4242'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#8A8F98]">Amount Paid</span>
                 <span className="font-mono font-semibold">{displayPrice}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#8A8F98]">Ads &amp; Project Limits</span>
-                <span className="font-semibold text-[#F5A623]">Removed / Unlimited</span>
+                <span className="text-[#8A8F98]">Status</span>
+                <span className="font-semibold text-[#F5A623]">Unlocked &amp; Active</span>
               </div>
             </div>
 
@@ -167,7 +174,7 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
               }`}
             >
               <Crown className="w-3.5 h-3.5 text-[#F5A623]" />
-              <span>Enter Pro Workspace</span>
+              <span>Continue to Workspace</span>
             </button>
           </div>
         ) : (
