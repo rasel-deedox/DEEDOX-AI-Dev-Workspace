@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, session } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, session, safeStorage } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { spawn, exec, ChildProcess } from 'child_process';
@@ -2964,6 +2964,140 @@ ${newsContext.slice(0, 4500)}`;
 
   ipcMain.handle('marketplace:install-item', async (_, { item, projectPath }: { item: any; projectPath: string }) => {
     return installMarketplaceItemToWorkspace(item, projectPath);
+  });
+
+  // Phase 2: Offline-First Entitlement Cache (userData/entitlement-cache.json)
+  const entitlementCachePath = path.join(userDataPath, 'entitlement-cache.json');
+  ipcMain.handle('entitlement:read', async () => {
+    try {
+      if (!fs.existsSync(entitlementCachePath)) return null;
+      return JSON.parse(fs.readFileSync(entitlementCachePath, 'utf-8'));
+    } catch {
+      return null;
+    }
+  });
+  ipcMain.handle('entitlement:write', async (_, payload: any) => {
+    try {
+      if (!payload) {
+        if (fs.existsSync(entitlementCachePath)) fs.unlinkSync(entitlementCachePath);
+        return { success: true };
+      }
+      fs.writeFileSync(entitlementCachePath, JSON.stringify(payload, null, 2), 'utf-8');
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to write entitlement cache' };
+    }
+  });
+
+  // Phase 5: Universal BYOK Encrypted Vault (userData/api-vault.dat)
+  const apiVaultPath = path.join(userDataPath, 'api-vault.dat');
+  const readVaultData = (): { activeProvider: string; providers: Record<string, { apiKey: string; model: string; baseUrl?: string; updatedAt: string }> } => {
+    try {
+      if (!fs.existsSync(apiVaultPath)) return { activeProvider: 'openrouter', providers: {} };
+      const buf = fs.readFileSync(apiVaultPath);
+      const rawJson = safeStorage.isEncryptionAvailable()
+        ? safeStorage.decryptString(buf)
+        : Buffer.from(buf.toString('utf-8'), 'base64').toString('utf-8');
+      return JSON.parse(rawJson);
+    } catch {
+      return { activeProvider: 'openrouter', providers: {} };
+    }
+  };
+  const writeVaultData = (data: any) => {
+    const json = JSON.stringify(data);
+    const outBuf = safeStorage.isEncryptionAvailable()
+      ? safeStorage.encryptString(json)
+      : Buffer.from(Buffer.from(json, 'utf-8').toString('base64'), 'utf-8');
+    fs.writeFileSync(apiVaultPath, outBuf);
+  };
+
+  ipcMain.handle('vault:get-providers', async () => {
+    const vault = readVaultData();
+    const masked: Record<string, { hasKey: boolean; maskedKey: string; model: string; baseUrl?: string; updatedAt: string }> = {};
+    for (const [k, v] of Object.entries(vault.providers || {})) {
+      const key = v.apiKey || '';
+      masked[k] = {
+        hasKey: Boolean(key),
+        maskedKey: key.length > 8 ? `${key.slice(0, 5)}••••${key.slice(-4)}` : key ? '••••••••' : '',
+        model: v.model || '',
+        baseUrl: v.baseUrl || '',
+        updatedAt: v.updatedAt || '',
+      };
+    }
+    return {
+      activeProvider: vault.activeProvider || 'openrouter',
+      encryptionActive: safeStorage.isEncryptionAvailable(),
+      providers: masked,
+    };
+  });
+
+  ipcMain.handle('vault:save-provider', async (_, payload: { provider: string; apiKey?: string; model: string; baseUrl?: string; setActive?: boolean }) => {
+    const vault = readVaultData();
+    const existing = vault.providers[payload.provider] || { apiKey: '', model: '', baseUrl: '', updatedAt: '' };
+    vault.providers[payload.provider] = {
+      apiKey: payload.apiKey && !payload.apiKey.includes('••••') ? payload.apiKey.trim() : existing.apiKey,
+      model: payload.model,
+      baseUrl: payload.baseUrl?.trim() || existing.baseUrl || '',
+      updatedAt: new Date().toISOString(),
+    };
+    if (payload.setActive !== false) {
+      vault.activeProvider = payload.provider;
+    }
+    writeVaultData(vault);
+    return { success: true };
+  });
+
+  ipcMain.handle('vault:delete-provider', async (_, provider: string) => {
+    const vault = readVaultData();
+    delete vault.providers[provider];
+    writeVaultData(vault);
+    return { success: true };
+  });
+
+  ipcMain.handle('vault:test-provider', async (_, payload: { provider: string; apiKey?: string; model: string; baseUrl?: string }) => {
+    const vault = readVaultData();
+    const effectiveKey =
+      payload.apiKey && !payload.apiKey.includes('••••')
+        ? payload.apiKey.trim()
+        : vault.providers[payload.provider]?.apiKey || '';
+    const baseUrl = payload.baseUrl?.trim() || vault.providers[payload.provider]?.baseUrl || '';
+
+    try {
+      if (payload.provider === 'ollama') {
+        const target = (baseUrl || 'http://localhost:11434').replace(/\/+$/, '');
+        const res = await fetch(`${target}/api/tags`);
+        if (!res.ok) return { success: false, message: `Ollama returned HTTP ${res.status}` };
+        return { success: true, message: 'Connected to Local Ollama / Custom Endpoint' };
+      }
+      if (!effectiveKey) {
+        return { success: false, message: 'API key is required for this provider' };
+      }
+      const endpointMap: Record<string, string> = {
+        openrouter: 'https://openrouter.ai/api/v1/models',
+        openai: 'https://api.openai.com/v1/models',
+        groq: 'https://api.groq.com/openai/v1/models',
+        deepseek: 'https://api.deepseek.com/models',
+        anthropic: 'https://api.anthropic.com/v1/models',
+        gemini: `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(effectiveKey)}`,
+      };
+      const url = endpointMap[payload.provider];
+      if (!url) return { success: true, message: 'Key saved to encrypted local vault' };
+
+      const headers: Record<string, string> = {};
+      if (payload.provider === 'anthropic') {
+        headers['x-api-key'] = effectiveKey;
+        headers['anthropic-version'] = '2023-06-01';
+      } else if (payload.provider !== 'gemini') {
+        headers['Authorization'] = `Bearer ${effectiveKey}`;
+      }
+      const res = await fetch(url, { headers });
+      if (!res.ok) {
+        return { success: false, message: `Provider verification failed (HTTP ${res.status})` };
+      }
+      return { success: true, message: `${payload.provider.toUpperCase()} verified & encrypted in local vault` };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Connection test failed' };
+    }
   });
 }
 

@@ -15,6 +15,7 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
     closeBillingModal,
     simulatedTier,
     setSimulatedTier,
+    openCheckoutModal,
   } = useMonetization();
   const [showEconomics, setShowEconomics] = useState(false);
 
@@ -23,8 +24,11 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
   const isLight = currentTheme === 'soft-light';
 
   const handleSimulatePro = () => {
-    setSimulatedTier('pro');
-    closeBillingModal();
+    openCheckoutModal({
+      itemType: 'pro',
+      itemTitle: 'DEEDOX Pro Builder',
+      priceLabel: '$12/mo',
+    });
   };
 
   return (
@@ -169,7 +173,7 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>{simulatedTier === 'pro' ? 'Pro Active (Simulated)' : 'Simulate Pro Activation'}</span>
+              <span>{simulatedTier === 'pro' ? 'Pro Active' : 'Upgrade to Pro ($12/mo)'}</span>
             </button>
           </div>
 
@@ -217,8 +221,11 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setSimulatedTier('team');
-                closeBillingModal();
+                openCheckoutModal({
+                  itemType: 'team',
+                  itemTitle: 'DEEDOX Team Plan',
+                  priceLabel: '$29/seat/mo',
+                });
               }}
               className={`mt-4 w-full py-2 rounded-lg text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${
                 isLight
@@ -227,7 +234,7 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{simulatedTier === 'team' ? 'Team Active' : 'Simulate Team Tier'}</span>
+              <span>{simulatedTier === 'team' ? 'Team Active' : 'Buy Team Plan ($29/mo)'}</span>
             </button>
           </div>
         </div>

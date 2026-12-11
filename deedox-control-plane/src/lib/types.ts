@@ -1,0 +1,134 @@
+export interface GlobalFlags {
+  demoFeaturesEnabled: boolean;
+  monetizationEnforcement: boolean;
+  contextualAdsEnabled: boolean;
+  docsPublicVisible: boolean;
+  docsScheduleStart: string | null;
+  docsScheduleEnd: string | null;
+  maintenanceMode: boolean;
+  updatedAt: string;
+}
+
+export type AiProviderId =
+  | 'openrouter'
+  | 'groq'
+  | 'gemini'
+  | 'deepseek'
+  | 'openai'
+  | 'anthropic'
+  | 'custom';
+
+export interface ApiKeyEntry {
+  id: string;
+  provider: AiProviderId;
+  label: string;
+  apiKey: string;
+  baseUrl?: string;
+  defaultModel: string;
+  priority: number;
+  enabled: boolean;
+  status: 'HEALTHY' | 'RATE_LIMITED' | 'EXHAUSTED' | 'DISABLED';
+  cooldownUntil: string | null;
+  totalRequests: number;
+  failedRequests: number;
+}
+
+export interface FailoverLogEntry {
+  id: string;
+  fromProvider: string;
+  toProvider: string;
+  httpStatus: number;
+  latencyMs: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface TierQuotaRule {
+  dailyBaseMinutes: number;
+  cooldownMinutes: number;
+  postCooldownBonusMinutes: number;
+}
+
+export interface QuotaRules {
+  free: TierQuotaRule;
+  pro: TierQuotaRule;
+  team: TierQuotaRule;
+}
+
+export interface UserQuotaState {
+  id: string;
+  uid: string;
+  dateKey: string;
+  usedSecondsToday: number;
+  cooldownStartedAt: string | null;
+  bonusUnlockedToday: boolean;
+  updatedAt: string;
+}
+
+export interface UserAccount {
+  uid: string;
+  email: string;
+  displayName: string;
+  plan: 'free' | 'pro' | 'team';
+  status: 'active' | 'banned';
+  usedMinutesToday: number;
+  lastSeenAt: string;
+}
+
+export interface AdCampaign {
+  id: string;
+  title: string;
+  body: string;
+  imageUrl: string;
+  format: 'text_card' | 'image_banner';
+  ctaLabel: string;
+  targetUrl: string;
+  zone: 'sidebar' | 'marketplace' | 'roundtable';
+  priority: number;
+  active: boolean;
+  impressions: number;
+  clicks: number;
+  updatedAt: string;
+}
+
+export interface MarketplaceCatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  type: 'skill' | 'mcp' | 'agent';
+  category: string;
+  description: string;
+  sourceUrl: string;
+  tags: string[];
+  tier: 'free' | 'pro';
+  syncedAt: string;
+}
+
+export interface DocsContentConfig {
+  teamMembers: Array<{
+    id: string;
+    name: string;
+    role: string;
+    email: string;
+    avatarUrl: string;
+  }>;
+  kpiMetrics: Array<{ label: string; value: string }>;
+  roadmapItems: Array<{ quarter: string; title: string; status: string }>;
+  planComparisonDocs: {
+    freeFeatures: string[];
+    proFeatures: string[];
+    teamFeatures: string[];
+  };
+}
+
+export interface LocalDbSchema {
+  flags: GlobalFlags;
+  apiKeys: ApiKeyEntry[];
+  failoverLogs: FailoverLogEntry[];
+  quotaRules: QuotaRules;
+  userQuotas: Record<string, UserQuotaState>;
+  users: UserAccount[];
+  ads: AdCampaign[];
+  marketplace: MarketplaceCatalogItem[];
+  docsConfig: DocsContentConfig;
+}

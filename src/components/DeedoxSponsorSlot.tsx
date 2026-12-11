@@ -52,7 +52,7 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   variant = 'sidebar',
   currentTheme = 'nova-dark',
 }) => {
-  const { shouldShowAds, openBillingModal, customAd } = useMonetization();
+  const { shouldShowAds, openCheckoutModal, customAd } = useMonetization();
   const [adIndex, setAdIndex] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -137,7 +137,7 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => openBillingModal('Remove contextual developer ads with Pro Builder')}
+          onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
           className={`text-[10px] font-medium shrink-0 hover:underline ${
             isLight ? 'text-zinc-500 hover:text-zinc-900' : 'text-[#8A8F98] hover:text-white'
           }`}
@@ -212,7 +212,7 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => openBillingModal('Upgrade to Pro Builder for an ad-free workspace')}
+            onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
             className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-medium border transition-colors ${
               isLight
                 ? 'border-zinc-200 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
@@ -247,7 +247,7 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
         </span>
         <button
           type="button"
-          onClick={() => openBillingModal('Remove contextual developer ads with Pro Builder')}
+          onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
           className={`text-[9.5px] font-medium hover:underline ${
             isLight ? 'text-zinc-500 hover:text-zinc-900' : 'text-[#8A8F98] hover:text-white'
           }`}

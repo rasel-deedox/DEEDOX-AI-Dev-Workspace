@@ -363,6 +363,20 @@ export interface ElectronAPI {
     error?: string;
   }>;
   onMarketplaceProgress?: (callback: (data: MarketplaceSyncProgress) => void) => () => void;
+
+  // Phase 2: Offline-First Entitlement Cache
+  readEntitlementCache?: () => Promise<any>;
+  writeEntitlementCache?: (payload: any) => Promise<{ success: boolean }>;
+
+  // Phase 5: Universal BYOK Encrypted Vault
+  vaultGetProviders?: () => Promise<{
+    activeProvider: string;
+    encryptionActive: boolean;
+    providers: Record<string, { hasKey: boolean; maskedKey: string; model: string; baseUrl?: string; updatedAt: string }>;
+  }>;
+  vaultSaveProvider?: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string; setActive?: boolean }) => Promise<{ success: boolean }>;
+  vaultDeleteProvider?: (provider: string) => Promise<{ success: boolean }>;
+  vaultTestProvider?: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string }) => Promise<{ success: boolean; message: string }>;
 }
 
 export interface MarketplaceItem {

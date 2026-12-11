@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import type { AppSettings } from '../types';
 import { useMonetization } from '../contexts/MonetizationContext';
+import { ByokVaultSection } from './ByokVaultSection';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -53,6 +54,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setSimulatedTier,
     customAd,
     setCustomAd,
+    projectRunCount,
+    maxFreeRuns,
+    resetProjectRuns,
   } = useMonetization();
   const [enablePcApps, setEnablePcApps] = useState(settings.enablePcApps !== false);
   const [enableWebApps, setEnableWebApps] = useState(settings.enableWebApps !== false);
@@ -583,6 +587,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
             </div>
 
+            {/* Phase 5: Universal BYOK Encrypted Vault */}
+            <ByokVaultSection currentTheme={currentTheme} />
+
             {/* Interaction Settings */}
             <div className={`pt-3 border-t space-y-3 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
               <span className={`text-xs font-semibold block ${isLight ? 'text-zinc-900' : 'text-white'}`}>Interaction &amp; UX</span>
@@ -621,7 +628,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Crown className="w-3.5 h-3.5 text-[#F5A623]" />
-                  <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Investor &amp; Judge Demo Controls</span>
+                  <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>MVP &amp; Subscription Demo Controller</span>
                 </div>
                 <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded border ${
                   isLight ? 'bg-zinc-100 text-zinc-600 border-zinc-200' : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
@@ -691,6 +698,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <div>Pro Tier ($12/mo, Ad-Free)</div>
                   <div className="text-[10px] font-normal opacity-75">Full catalog + zero ads</div>
+                </button>
+              </div>
+
+              {/* Reset Project Run Counter (0/5) */}
+              <div className={`flex items-center justify-between p-2.5 rounded-xl border ${
+                isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'
+              }`}>
+                <div>
+                  <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Project Run Counter ({projectRunCount}/{maxFreeRuns})</div>
+                  <div className={`text-[10px] ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>Reset Free Tier project launch counter for live demos</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetProjectRuns}
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                    isLight
+                      ? 'bg-white border-zinc-300 text-zinc-800 hover:bg-zinc-100'
+                      : 'bg-white/[0.06] border-white/10 text-white hover:bg-white/10'
+                  }`}
+                >
+                  Reset Run Counter (0/{maxFreeRuns})
                 </button>
               </div>
 

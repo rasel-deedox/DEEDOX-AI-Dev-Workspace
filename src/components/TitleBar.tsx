@@ -4,10 +4,11 @@ import {
   X, Minus, Square, ExternalLink, Columns, 
   Terminal, Globe, TrendingUp, Newspaper, 
   Plus, Settings, LayoutGrid, Search, Play, Square as StopIcon,
-  Sun, Moon, Sparkles, Bot
+  Sun, Moon, Sparkles, Bot, User, Crown
 } from 'lucide-react';
 import type { WorkspaceTab, ProjectRuntime } from '../types';
 import appLogo from '../assets/logo.png';
+import { useMonetization } from '../contexts/MonetizationContext';
 
 interface TitleBarProps {
   tabs: WorkspaceTab[];
@@ -43,6 +44,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   windowControlsStyle = 'macos',
 }) => {
   const isLight = currentTheme === 'soft-light';
+  const { authUser, simulatedTier, isMonetizationEnabled, openAuthModal } = useMonetization();
 
   const handleMinimize = () => window.electronAPI?.minimizeWindow();
   const handleMaximize = () => window.electronAPI?.maximizeWindow();
@@ -238,6 +240,43 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           <Plus className="w-3.5 h-3.5" />
           <span>New Project</span>
         </button>
+
+        {/* Phase 2: Account & Tier Profile Pill */}
+        {(isMonetizationEnabled || authUser) && (
+          <button
+            onClick={openAuthModal}
+            className={`flex items-center space-x-1.5 px-2 py-1 rounded-md border text-[11px] font-medium transition-all ${
+              isLight
+                ? 'bg-zinc-50 border-zinc-200 text-zinc-800 hover:bg-zinc-100'
+                : 'bg-[#121215] border-white/[0.08] text-[#EDEDED] hover:bg-[#1A1A1F]'
+            }`}
+            title={
+              authUser
+                ? `${authUser.email} (${authUser.syncMode === 'online' ? 'Online • Synced' : 'Offline • Local Cache'})`
+                : 'Sign in or use Hackathon Judge Demo Account'
+            }
+          >
+            {simulatedTier === 'pro' || simulatedTier === 'team' ? (
+              <Crown className="w-3 h-3 text-[#F5A623]" />
+            ) : (
+              <User className="w-3 h-3 text-[#8A8F98]" />
+            )}
+            <span className="max-w-[95px] truncate">
+              {authUser ? authUser.displayName : 'Account'}
+            </span>
+            <span
+              className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
+                simulatedTier === 'pro' || simulatedTier === 'team'
+                  ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30'
+                  : isLight
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-950'
+              }`}
+            >
+              {simulatedTier.toUpperCase()}
+            </span>
+          </button>
+        )}
 
         {/* Settings Button */}
         <button

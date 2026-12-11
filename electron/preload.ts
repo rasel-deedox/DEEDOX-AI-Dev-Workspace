@@ -169,6 +169,18 @@ const electronAPI = {
     ipcRenderer.on('marketplace:sync-progress', handler);
     return () => ipcRenderer.removeListener('marketplace:sync-progress', handler);
   },
+
+  // Phase 2: Offline-First Entitlement Cache
+  readEntitlementCache: () => ipcRenderer.invoke('entitlement:read'),
+  writeEntitlementCache: (payload: any) => ipcRenderer.invoke('entitlement:write', payload),
+
+  // Phase 5: Universal BYOK Encrypted Vault
+  vaultGetProviders: () => ipcRenderer.invoke('vault:get-providers'),
+  vaultSaveProvider: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string; setActive?: boolean }) =>
+    ipcRenderer.invoke('vault:save-provider', payload),
+  vaultDeleteProvider: (provider: string) => ipcRenderer.invoke('vault:delete-provider', provider),
+  vaultTestProvider: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string }) =>
+    ipcRenderer.invoke('vault:test-provider', payload),
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);

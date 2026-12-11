@@ -12,27 +12,64 @@ export interface CustomSponsorAd {
   imageUrl: string;
 }
 
+export interface AuthUserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  plan: SimulatedTier;
+  subscriptionStatus: 'active' | 'none';
+  isJudgeDemo?: boolean;
+  syncMode: 'online' | 'offline';
+  updatedAt: string;
+}
+
+export interface CheckoutTarget {
+  isOpen: boolean;
+  itemType: 'pro' | 'team' | 'bundle';
+  itemTitle: string;
+  priceLabel: string;
+  bundleId?: string;
+}
+
 interface StoredMonetizationState {
   isMonetizationEnabled: boolean;
   isDemoAdsEnabled: boolean;
   simulatedTier: SimulatedTier;
   customAd: CustomSponsorAd;
+  projectRunCount: number;
+  unlockedBundleIds: string[];
+  authUser: AuthUserProfile | null;
 }
 
-interface MonetizationContextValue extends StoredMonetizationState {
+export interface MonetizationContextValue extends StoredMonetizationState {
+  isEnforcementEnabled: boolean;
+  maxFreeRuns: number;
+  canLaunchProject: boolean;
   setMonetizationEnabled: (enabled: boolean) => void;
   setDemoAdsEnabled: (enabled: boolean) => void;
   setSimulatedTier: (tier: SimulatedTier) => void;
   setCustomAd: (ad: Partial<CustomSponsorAd>) => void;
+  incrementProjectRun: () => void;
+  resetProjectRuns: () => void;
+  unlockBundle: (bundleId: string) => void;
+  isBundleUnlocked: (bundleId: string) => boolean;
+  setAuthUser: (user: AuthUserProfile | null) => void;
   isBillingModalOpen: boolean;
   billingReason: string | null;
   openBillingModal: (reason?: string) => void;
   closeBillingModal: () => void;
+  isAuthModalOpen: boolean;
+  openAuthModal: () => void;
+  closeAuthModal: () => void;
+  checkoutState: CheckoutTarget;
+  openCheckoutModal: (target: Omit<CheckoutTarget, 'isOpen'>) => void;
+  closeCheckoutModal: () => void;
   shouldShowAds: boolean;
   isProUnlocked: boolean;
 }
 
 const STORAGE_KEY = 'deedox_monetization_state_v1';
+const MAX_FREE_RUNS = 5;
 
 const DEFAULT_CUSTOM_AD: CustomSponsorAd = {
   enabled: false,
@@ -49,6 +86,16 @@ const DEFAULT_STATE: StoredMonetizationState = {
   isDemoAdsEnabled: false,
   simulatedTier: 'free',
   customAd: DEFAULT_CUSTOM_AD,
+  projectRunCount: 0,
+  unlockedBundleIds: [],
+  authUser: null,
+};
+
+const DEFAULT_CHECKOUT_STATE: CheckoutTarget = {
+  isOpen: false,
+  itemType: 'pro',
+  itemTitle: 'DEEDOX Pro Builder',
+  priceLabel: '$12/mo',
 };
 
 const MonetizationContext = createContext<MonetizationContextValue | null>(null);
@@ -64,6 +111,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         isDemoAdsEnabled: Boolean(parsed.isDemoAdsEnabled),
         simulatedTier: parsed.simulatedTier === 'pro' || parsed.simulatedTier === 'team' ? parsed.simulatedTier : 'free',
         customAd: parsed.customAd ? { ...DEFAULT_CUSTOM_AD, ...parsed.customAd } : DEFAULT_CUSTOM_AD,
+        projectRunCount: typeof parsed.projectRunCount === 'number' ? Math.max(0, parsed.projectRunCount) : 0,
+        unlockedBundleIds: Array.isArray(parsed.unlockedBundleIds) ? parsed.unlockedBundleIds : [],
+        authUser: parsed.authUser || null,
       };
     } catch {
       return DEFAULT_STATE;
@@ -72,6 +122,27 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const [isBillingModalOpen, setIsBillingModalOpen] = useState(false);
   const [billingReason, setBillingReason] = useState<string | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
+
+  // Hydrate from Electron entitlement-cache.json on mount
+  useEffect(() => {
+    const hydrateFromDisk = async () => {
+      try {
+        const cached = await (window as any).electronAPI?.readEntitlementCache?.();
+        if (cached && cached.uid) {
+          setState((prev) => ({
+            ...prev,
+            authUser: prev.authUser || cached,
+            simulatedTier: prev.authUser ? prev.simulatedTier : (cached.plan || prev.simulatedTier),
+          }));
+        }
+      } catch {
+        // Ignore IPC fallback errors
+      }
+    };
+    hydrateFromDisk();
+  }, []);
 
   useEffect(() => {
     try {
@@ -82,7 +153,11 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [state]);
 
   const setMonetizationEnabled = useCallback((enabled: boolean) => {
-    setState((prev) => ({ ...prev, isMonetizationEnabled: enabled }));
+    setState((prev) => ({
+      ...prev,
+      isMonetizationEnabled: enabled,
+      isDemoAdsEnabled: enabled ? true : prev.isDemoAdsEnabled,
+    }));
   }, []);
 
   const setDemoAdsEnabled = useCallback((enabled: boolean) => {
@@ -90,11 +165,59 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const setSimulatedTier = useCallback((tier: SimulatedTier) => {
-    setState((prev) => ({ ...prev, simulatedTier: tier }));
+    setState((prev) => {
+      const nextAuthUser = prev.authUser
+        ? {
+            ...prev.authUser,
+            plan: tier,
+            subscriptionStatus: tier === 'free' ? ('none' as const) : ('active' as const),
+            updatedAt: new Date().toISOString(),
+          }
+        : null;
+      if (nextAuthUser) {
+        (window as any).electronAPI?.writeEntitlementCache?.(nextAuthUser).catch(() => {});
+      }
+      return { ...prev, simulatedTier: tier, authUser: nextAuthUser };
+    });
   }, []);
 
   const setCustomAd = useCallback((ad: Partial<CustomSponsorAd>) => {
     setState((prev) => ({ ...prev, customAd: { ...prev.customAd, ...ad } }));
+  }, []);
+
+  const incrementProjectRun = useCallback(() => {
+    setState((prev) => ({ ...prev, projectRunCount: prev.projectRunCount + 1 }));
+  }, []);
+
+  const resetProjectRuns = useCallback(() => {
+    setState((prev) => ({ ...prev, projectRunCount: 0 }));
+  }, []);
+
+  const unlockBundle = useCallback((bundleId: string) => {
+    setState((prev) => {
+      if (prev.unlockedBundleIds.includes(bundleId)) return prev;
+      return { ...prev, unlockedBundleIds: [...prev.unlockedBundleIds, bundleId] };
+    });
+  }, []);
+
+  const isBundleUnlocked = useCallback(
+    (bundleId: string) => {
+      return state.unlockedBundleIds.includes(bundleId);
+    },
+    [state.unlockedBundleIds]
+  );
+
+  const setAuthUser = useCallback((user: AuthUserProfile | null) => {
+    setState((prev) => ({
+      ...prev,
+      authUser: user,
+      simulatedTier: user ? user.plan : prev.simulatedTier,
+    }));
+    if (user) {
+      (window as any).electronAPI?.writeEntitlementCache?.(user).catch(() => {});
+    } else {
+      (window as any).electronAPI?.writeEntitlementCache?.(null).catch(() => {});
+    }
   }, []);
 
   const openBillingModal = useCallback((reason?: string) => {
@@ -107,24 +230,52 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setBillingReason(null);
   }, []);
 
+  const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
+  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
+
+  const openCheckoutModal = useCallback((target: Omit<CheckoutTarget, 'isOpen'>) => {
+    setCheckoutState({ ...target, isOpen: true });
+  }, []);
+
+  const closeCheckoutModal = useCallback(() => {
+    setCheckoutState((prev) => ({ ...prev, isOpen: false }));
+  }, []);
+
   const shouldShowAds =
     state.isMonetizationEnabled && state.isDemoAdsEnabled && state.simulatedTier === 'free';
 
   const isProUnlocked =
     !state.isMonetizationEnabled || state.simulatedTier === 'pro' || state.simulatedTier === 'team';
 
+  const canLaunchProject =
+    !state.isMonetizationEnabled || state.simulatedTier !== 'free' || state.projectRunCount < MAX_FREE_RUNS;
+
   return (
     <MonetizationContext.Provider
       value={{
         ...state,
+        isEnforcementEnabled: state.isMonetizationEnabled,
+        maxFreeRuns: MAX_FREE_RUNS,
+        canLaunchProject,
         setMonetizationEnabled,
         setDemoAdsEnabled,
         setSimulatedTier,
         setCustomAd,
+        incrementProjectRun,
+        resetProjectRuns,
+        unlockBundle,
+        isBundleUnlocked,
+        setAuthUser,
         isBillingModalOpen,
         billingReason,
         openBillingModal,
         closeBillingModal,
+        isAuthModalOpen,
+        openAuthModal,
+        closeAuthModal,
+        checkoutState,
+        openCheckoutModal,
+        closeCheckoutModal,
         shouldShowAds,
         isProUnlocked,
       }}
@@ -134,6 +285,8 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   );
 };
 
+export const MonetizationAndAuthProvider = MonetizationProvider;
+
 export function useMonetization(): MonetizationContextValue {
   const ctx = useContext(MonetizationContext);
   if (!ctx) {
@@ -141,3 +294,5 @@ export function useMonetization(): MonetizationContextValue {
   }
   return ctx;
 }
+
+export const useMonetizationAndAuth = useMonetization;

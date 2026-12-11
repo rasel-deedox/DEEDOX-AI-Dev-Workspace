@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { ProjectConfig, ProjectRuntime, MiniApp } from '../types';
 import appLogo from '../assets/logo.png';
+import { useMonetization } from '../contexts/MonetizationContext';
 
 interface AppDrawerProps {
   projects: ProjectConfig[];
@@ -349,6 +350,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
   };
 
   const isLight = currentTheme === 'soft-light';
+  const { isMonetizationEnabled, simulatedTier, projectRunCount, maxFreeRuns, openCheckoutModal } = useMonetization();
   const cats = ['All', 'Design', 'Social', 'AI Tools', 'Dev Tools', 'Websites', 'APIs', 'Utility'];
 
   const filteredProjects = projects.filter((p) => {
@@ -645,9 +647,10 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
       <div className="px-6 pt-5 pb-28">
 
         {/* TITLE */}
-        <div className="pb-4 flex items-center space-x-3">
-          <h1 className={`text-xl font-bold tracking-tight ${isLight ? 'text-zinc-900' : 'text-[#EDEDED]'}`}>Project Launcher</h1>
-          {runningCount > 0 && (
+        <div className="pb-4 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center space-x-3">
+            <h1 className={`text-xl font-bold tracking-tight ${isLight ? 'text-zinc-900' : 'text-[#EDEDED]'}`}>Project Launcher</h1>
+            {runningCount > 0 && (
             <span className="flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>{runningCount} Active</span>
@@ -657,6 +660,37 @@ export const AppDrawer: React.FC<AppDrawerProps> = ({
             <span className="flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-[#5E6AD2]/15 border border-[#5E6AD2]/30 text-[#8B95E5] text-[11px] font-medium">
               <MousePointer2 className="w-3 h-3" />
               <span>{selectedIds.size} selected</span>
+            </span>
+          )}
+          </div>
+
+          {/* Phase 3: Run Counter Badge */}
+          {isMonetizationEnabled ? (
+            simulatedTier === 'free' ? (
+              <button
+                type="button"
+                onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
+                className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-mono font-semibold transition-all ${
+                  projectRunCount >= maxFreeRuns
+                    ? 'bg-[#F5A623]/15 border-[#F5A623]/40 text-[#F5A623]'
+                    : isLight
+                    ? 'bg-zinc-100 border-zinc-300 text-zinc-800 hover:bg-zinc-200'
+                    : 'bg-[#121215] border-white/[0.08] text-[#EDEDED] hover:border-white/20'
+                }`}
+                title="Free Plan limit: 5 project runs. Click to upgrade to Pro."
+              >
+                <span>Runs: {projectRunCount} / {maxFreeRuns} (Free Plan)</span>
+              </button>
+            ) : (
+              <span className="px-3 py-1 rounded-full border border-[#F5A623]/30 bg-[#F5A623]/10 text-[#F5A623] text-[11px] font-mono font-semibold">
+                Unlimited Runs
+              </span>
+            )
+          ) : (
+            <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-mono ${
+              isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-600' : 'bg-white/[0.04] border-white/[0.08] text-[#8A8F98]'
+            }`}>
+              Unlimited Runs
             </span>
           )}
         </div>

@@ -16,7 +16,10 @@ import { PcAppsView, resolvePcAppIcon, isGenericShortcutIcon } from './component
 import { FloatingNavBar } from './components/FloatingNavBar';
 import { MarketplaceView } from './components/MarketplaceView';
 import { PlansBillingModal } from './components/PlansBillingModal';
-import { MonetizationProvider } from './contexts/MonetizationContext';
+import { AuthAccountModal } from './components/AuthAccountModal';
+import { DemoCheckoutModal } from './components/DemoCheckoutModal';
+import { FreeRunLimitModal } from './components/FreeRunLimitModal';
+import { MonetizationProvider, useMonetization } from './contexts/MonetizationContext';
 import { FolderPlus } from 'lucide-react';
 import type { 
   ProjectConfig, WorkspaceCategory, WorkspaceTab, 
@@ -91,6 +94,8 @@ export const App: React.FC = () => {
   });
 
   const currentTheme = settings.theme === 'soft-light' ? 'soft-light' : 'nova-dark';
+  const { canLaunchProject, incrementProjectRun } = useMonetization();
+  const [isFreeLimitModalOpen, setIsFreeLimitModalOpen] = useState(false);
   const handleToggleTheme = () => {
     const nextTheme: AppSettings['theme'] = currentTheme === 'soft-light' ? 'nova-dark' : 'soft-light';
     const updated: AppSettings = { ...settings, theme: nextTheme };
@@ -910,6 +915,12 @@ export const App: React.FC = () => {
 
   // Run Project One-Click
   const handleRunProject = async (project: ProjectConfig) => {
+    if (!canLaunchProject) {
+      setIsFreeLimitModalOpen(true);
+      return;
+    }
+    incrementProjectRun();
+
     setRuntimes((prev) => ({
       ...prev,
       [project.id]: {
@@ -1844,6 +1855,20 @@ export const App: React.FC = () => {
 
       {/* Simulated Plans & Billing Modal (Only opens when Monetization Toggle is ON) */}
       <PlansBillingModal currentTheme={currentTheme} />
+
+      {/* Phase 2: Account & Entitlement Sync Modal */}
+      <AuthAccountModal currentTheme={currentTheme} />
+
+      {/* Phase 3: Free Plan 5-Run Limit Modal */}
+      <FreeRunLimitModal
+        isOpen={isFreeLimitModalOpen}
+        onClose={() => setIsFreeLimitModalOpen(false)}
+        onManageActiveRuns={() => setActiveTabId('home')}
+        currentTheme={currentTheme}
+      />
+
+      {/* Phase 7: Interactive Demo Checkout Modal */}
+      <DemoCheckoutModal currentTheme={currentTheme} />
     </div>
   );
 };

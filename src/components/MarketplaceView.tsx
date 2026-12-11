@@ -81,7 +81,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   currentTheme = 'nova-dark',
   onRegisterAgent,
 }) => {
-  const { isMonetizationEnabled, isProUnlocked, openBillingModal } = useMonetization();
+  const { isMonetizationEnabled, isProUnlocked, isBundleUnlocked, openCheckoutModal } = useMonetization();
   const isLight = currentTheme === 'soft-light';
 
   const [items, setItems] = useState<MarketplaceItem[]>([]);
@@ -235,9 +235,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   }, [items, activeFilter, searchQuery]);
 
   const handleInstall = async (item: MarketplaceItem) => {
-    const isLocked = isMonetizationEnabled && !isProUnlocked && item.tier === 'pro';
+    const isLocked = isMonetizationEnabled && !isProUnlocked && item.tier === 'pro' && !isBundleUnlocked(item.id);
     if (isLocked) {
-      openBillingModal(`Unlock "${item.title}" and the full 424+ Marketplace catalog with Pro Builder`);
+      openCheckoutModal({
+        itemType: 'bundle',
+        itemTitle: item.title,
+        priceLabel: '$9.00',
+        bundleId: item.id,
+      });
       return;
     }
 
@@ -515,7 +520,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         {/* Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredItems.map((item) => {
-            const isLocked = isMonetizationEnabled && !isProUnlocked && item.tier === 'pro';
+            const isLocked = isMonetizationEnabled && !isProUnlocked && item.tier === 'pro' && !isBundleUnlocked(item.id);
             const installedRec = installedRecords[item.id];
             const isInstalled = Boolean(installedRec);
             return (
@@ -616,7 +621,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       {isLocked ? (
                         <>
                           <Lock className="w-3 h-3" />
-                          <span>PRO</span>
+                          <span>Buy / Unlock</span>
                         </>
                       ) : (
                         <>
