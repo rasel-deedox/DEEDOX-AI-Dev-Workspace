@@ -13,6 +13,8 @@ import {
   Zap,
   RefreshCw,
   Power,
+  Cloud,
+  FlaskConical,
 } from 'lucide-react';
 
 const PROVIDER_DEFAULTS: Record<AiProviderId, string> = {
@@ -25,10 +27,38 @@ const PROVIDER_DEFAULTS: Record<AiProviderId, string> = {
   custom: 'llama3.2',
 };
 
+interface CfKeyItem {
+  id: string;
+  provider: AiProviderId;
+  label: string;
+  apiKey: string;
+  model: string;
+  priority: number;
+  enabled: boolean;
+  status: 'HEALTHY' | 'COOLDOWN' | 'DISABLED';
+  totalRequests: number;
+  failedRequests: number;
+}
+
+interface CfFailoverLog {
+  id: string;
+  fromKeyLabel: string;
+  toKeyLabel: string;
+  status: number;
+  reason: string;
+  timestamp: string;
+}
+
 export default function ApiGatewayPage() {
   const { showToast } = useToast();
   const [apiKeys, setApiKeys] = useState<ApiKeyEntry[]>([]);
   const [failoverLogs, setFailoverLogs] = useState<FailoverLogEntry[]>([]);
+
+  // Cloudflare Edge KV State
+  const [cfConfigured, setCfConfigured] = useState(false);
+  const [cfKeys, setCfKeys] = useState<CfKeyItem[]>([]);
+  const [cfLogs, setCfLogs] = useState<CfFailoverLog[]>([]);
+  const [cfTestingId, setCfTestingId] = useState<string | null>(null);
 
   const [provider, setProvider] = useState<AiProviderId>('openrouter');
   const [label, setLabel] = useState('');
@@ -38,12 +68,21 @@ export default function ApiGatewayPage() {
   const [priority, setPriority] = useState(1);
 
   const loadData = useCallback(async () => {
-    const res = await fetch('/api/admin/api-keys', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
+    const [localRes, cfRes] = await Promise.all([
+      fetch('/api/admin/api-keys', { cache: 'no-store' }),
+      fetch('/api/admin/cloudflare-gateway', { cache: 'no-store' }),
+    ]);
+    if (localRes.ok) {
+      const data = await localRes.json();
       setApiKeys(data.apiKeys || []);
       setFailoverLogs(data.failoverLogs || []);
       setPriority((data.apiKeys?.length || 0) + 1);
+    }
+    if (cfRes.ok) {
+      const cf = await cfRes.json();
+      setCfConfigured(Boolean(cf.configured));
+      setCfKeys(cf.keys || []);
+      setCfLogs(cf.failoverLogs || []);
     }
   }, []);
 
@@ -54,17 +93,38 @@ export default function ApiGatewayPage() {
   const handleAddKey = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!apiKey.trim()) return;
-    const res = await fetch('/api/admin/api-keys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider, label: label || provider, apiKey, baseUrl, defaultModel, priority }),
-    });
-    if (res.ok) {
+
+    // Save to local gateway AND Cloudflare Workers KV if configured
+    const [res, cfRes] = await Promise.all([
+      fetch('/api/admin/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, label: label || provider, apiKey, baseUrl, defaultModel, priority }),
+      }),
+      cfConfigured
+        ? fetch('/api/admin/cloudflare-gateway', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              op: 'keys',
+              action: 'add',
+              provider,
+              label: label || `${provider}-${cfKeys.length + 1}`,
+              apiKey,
+              model: defaultModel,
+              baseUrl,
+              priority: cfKeys.length + 1,
+            }),
+          })
+        : Promise.resolve(null),
+    ]);
+
+    if (res.ok || cfRes?.ok) {
       setLabel('');
       setApiKey('');
       setBaseUrl('');
       await loadData();
-      showToast('Saved & Synced');
+      showToast('Saved & Synced to Edge KV');
     }
   };
 
@@ -81,6 +141,33 @@ export default function ApiGatewayPage() {
     }
   };
 
+  const handleCfAction = async (op: string, payload: Record<string, any>) => {
+    if (op === 'test' && payload.id) setCfTestingId(payload.id);
+    try {
+      const res = await fetch('/api/admin/cloudflare-gateway', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op, ...payload }),
+      });
+      const data = await res.json();
+      await loadData();
+      if (op === 'simulate') {
+        showToast(
+          data.success
+            ? `Failover OK -> ${data.activeKeyLabel} (${data.failoverHops} hop)`
+            : data.error || 'Failover test completed',
+          data.success ? 'success' : 'error'
+        );
+      } else if (op === 'test') {
+        showToast(data.message || (data.success ? 'Key Healthy' : 'Key Failed'), data.success ? 'success' : 'error');
+      } else {
+        showToast('Cloudflare KV Updated');
+      }
+    } finally {
+      setCfTestingId(null);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     const res = await fetch(`/api/admin/api-keys?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (res.ok) {
@@ -94,19 +181,31 @@ export default function ApiGatewayPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-white">Multi-Provider AI API Gateway</h1>
+            <h1 className="text-xl font-bold text-white">Cloudflare AI Gateway &amp; Multi-Provider Pool</h1>
             <p className="text-xs text-[#8A8F98] mt-0.5">
-              Priority-ranked API pool with automatic sequential failover on 429, 401/402/403, or 5xx errors
+              Priority-ranked 5+ API pool in Cloudflare Workers KV with automatic sequential failover
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleAction('simulate_failure')}
-            className="px-3.5 py-2 rounded-xl border border-[#6B3CFF]/40 bg-[#6B3CFF]/15 text-[#EDEDED] text-xs font-semibold hover:bg-[#6B3CFF]/25 transition-all flex items-center gap-2"
-          >
-            <Zap className="w-3.5 h-3.5 text-[#70E000]" />
-            <span>Simulate Primary Failure</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {cfConfigured && (
+              <button
+                type="button"
+                onClick={() => handleCfAction('simulate', {})}
+                className="px-3.5 py-2 rounded-xl border border-[#70E000]/40 bg-[#70E000]/10 text-[#70E000] text-xs font-semibold hover:bg-[#70E000]/20 transition-all flex items-center gap-2"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>Simulate Edge Failover</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleAction('simulate_failure')}
+              className="px-3.5 py-2 rounded-xl border border-[#6B3CFF]/40 bg-[#6B3CFF]/15 text-[#EDEDED] text-xs font-semibold hover:bg-[#6B3CFF]/25 transition-all flex items-center gap-2"
+            >
+              <Zap className="w-3.5 h-3.5 text-[#70E000]" />
+              <span>Simulate Local Failover</span>
+            </button>
+          </div>
         </div>
 
         {/* Add API Key Form */}
@@ -114,8 +213,11 @@ export default function ApiGatewayPage() {
           onSubmit={handleAddKey}
           className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 space-y-4"
         >
-          <div className="text-xs font-bold uppercase tracking-wider text-[#8A8F98]">
-            Add Provider Key to Priority Pool
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#8A8F98]">
+              Add Provider Key to Priority Pool {cfConfigured ? '(Syncs to Cloudflare KV)' : ''}
+            </div>
+            <StatusBadge status={cfConfigured ? 'LIVE' : 'DISABLED'} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <select
@@ -181,10 +283,106 @@ export default function ApiGatewayPage() {
           )}
         </form>
 
-        {/* Priority Table */}
+        {/* Cloudflare Workers KV Pool Table */}
+        {cfConfigured && (
+          <div className="rounded-2xl border border-[#70E000]/25 bg-[#0A0A0F] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Cloud className="w-4 h-4 text-[#70E000]" />
+                <span className="text-xs font-bold text-white">Cloudflare Workers KV Edge Pool (DEEDOX_KV)</span>
+              </div>
+              <span className="text-[11px] font-mono text-[#70E000]">{cfKeys.length} edge keys</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/[0.06] text-[10px] font-mono uppercase text-[#8A8F98]">
+                  <tr>
+                    <th className="px-4 py-3">Rank</th>
+                    <th className="px-4 py-3">Provider</th>
+                    <th className="px-4 py-3">Masked Key</th>
+                    <th className="px-4 py-3">Model</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Hits</th>
+                    <th className="px-4 py-3 text-right">Edge Controls</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {cfKeys.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-center text-[#8A8F98]">
+                        No keys in Cloudflare KV yet. Add 5+ API keys using the form above.
+                      </td>
+                    </tr>
+                  ) : (
+                    cfKeys.map((item, idx) => (
+                      <tr key={item.id} className="hover:bg-white/[0.02]">
+                        <td className="px-4 py-3 font-mono font-bold text-[#70E000]">#{idx + 1}</td>
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-white uppercase">{item.provider}</div>
+                          <div className="text-[10px] text-[#8A8F98]">{item.label}</div>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[#8A8F98]">{item.apiKey}</td>
+                        <td className="px-4 py-3 font-mono text-[#EDEDED]">{item.model}</td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={item.status} />
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[#8A8F98]">
+                          {item.totalRequests} ({item.failedRequests} err)
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              disabled={cfTestingId === item.id}
+                              onClick={() => handleCfAction('test', { id: item.id })}
+                              className="px-2 py-1 rounded-lg border border-white/[0.08] text-[10px] font-mono text-[#EDEDED] hover:border-[#70E000]/40 inline-flex items-center gap-1"
+                            >
+                              <FlaskConical className="w-3 h-3 text-[#70E000]" />
+                              <span>{cfTestingId === item.id ? 'Testing...' : 'Test Key'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCfAction('keys', { action: 'move_up', id: item.id })}
+                              className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-white"
+                            >
+                              <ArrowUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCfAction('keys', { action: 'move_down', id: item.id })}
+                              className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-white"
+                            >
+                              <ArrowDown className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCfAction('keys', { action: 'toggle', id: item.id })}
+                              className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-white"
+                            >
+                              <Power className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCfAction('keys', { action: 'delete', id: item.id })}
+                              className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-red-400"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Local Fallback Priority Table */}
         <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] overflow-hidden">
           <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
-            <span className="text-xs font-bold text-white">Priority Routing Table</span>
+            <span className="text-xs font-bold text-white">Control Plane Local Routing Pool</span>
             <span className="text-[11px] font-mono text-[#8A8F98]">{apiKeys.length} keys configured</span>
           </div>
           <div className="overflow-x-auto">
@@ -204,7 +402,7 @@ export default function ApiGatewayPage() {
                 {apiKeys.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-[#8A8F98]">
-                      No API keys added yet. Add your first provider key above.
+                      No local keys added yet.
                     </td>
                   </tr>
                 ) : (
@@ -229,7 +427,6 @@ export default function ApiGatewayPage() {
                             type="button"
                             onClick={() => handleAction('move_up', item.id)}
                             className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-white"
-                            title="Move Up"
                           >
                             <ArrowUp className="w-3 h-3" />
                           </button>
@@ -237,7 +434,6 @@ export default function ApiGatewayPage() {
                             type="button"
                             onClick={() => handleAction('move_down', item.id)}
                             className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-white"
-                            title="Move Down"
                           >
                             <ArrowDown className="w-3 h-3" />
                           </button>
@@ -245,7 +441,6 @@ export default function ApiGatewayPage() {
                             type="button"
                             onClick={() => handleAction('reset_health', item.id)}
                             className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-[#70E000]"
-                            title="Reset Health"
                           >
                             <RefreshCw className="w-3 h-3" />
                           </button>
@@ -253,7 +448,6 @@ export default function ApiGatewayPage() {
                             type="button"
                             onClick={() => handleAction('toggle', item.id)}
                             className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-white"
-                            title="Enable / Disable"
                           >
                             <Power className="w-3 h-3" />
                           </button>
@@ -261,7 +455,6 @@ export default function ApiGatewayPage() {
                             type="button"
                             onClick={() => handleDelete(item.id)}
                             className="p-1.5 rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-red-400"
-                            title="Delete"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -275,25 +468,39 @@ export default function ApiGatewayPage() {
           </div>
         </div>
 
-        {/* Failover Logs */}
+        {/* Failover Logs (Edge + Local) */}
         <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white">Failover Event Logs</span>
-            <span className="text-[10px] font-mono text-[#8A8F98]">Recent 50 events</span>
+            <span className="text-[10px] font-mono text-[#8A8F98]">Edge &amp; Local Trail</span>
           </div>
-          {failoverLogs.length === 0 ? (
+          {cfLogs.length === 0 && failoverLogs.length === 0 ? (
             <div className="text-xs text-[#8A8F98] py-4 text-center">
-              Zero failover events recorded. Click &quot;Simulate Primary Failure&quot; to test automatic routing.
+              Zero failover events recorded.
             </div>
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto">
+              {cfLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="px-3.5 py-2.5 rounded-xl bg-[#030305] border border-[#70E000]/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono"
+                >
+                  <div className="text-[#EDEDED]">
+                    [EDGE] {log.fromKeyLabel} -&gt; <span className="text-[#70E000]">{log.toKeyLabel}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-[#8A8F98]">
+                    <span>HTTP {log.status}</span>
+                    <span>{log.reason}</span>
+                  </div>
+                </div>
+              ))}
               {failoverLogs.map((log) => (
                 <div
                   key={log.id}
                   className="px-3.5 py-2.5 rounded-xl bg-[#030305] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono"
                 >
                   <div className="text-[#EDEDED]">
-                    {log.fromProvider} -&gt; <span className="text-[#70E000]">{log.toProvider}</span>
+                    [LOCAL] {log.fromProvider} -&gt; <span className="text-[#70E000]">{log.toProvider}</span>
                   </div>
                   <div className="flex items-center gap-3 text-[11px] text-[#8A8F98]">
                     <span>HTTP {log.httpStatus}</span>

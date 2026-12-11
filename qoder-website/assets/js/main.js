@@ -1233,3 +1233,25 @@ function initMobileNavigation() {
   }
 }
 
+
+// Cloudflare Edge AI Gateway Client (Firebase JWT Protected)
+window.DEEDOX_CLOUDFLARE_GATEWAY_URL = 'https://deedox-ai-gateway.deedox-lab.workers.dev/v1/chat';
+window.deedoxGatewayChat = async function (messages, firebaseUser) {
+  if (!firebaseUser || typeof firebaseUser.getIdToken !== 'function') {
+    throw new Error('Firebase authentication required');
+  }
+  const idToken = await firebaseUser.getIdToken();
+  const res = await fetch(window.DEEDOX_CLOUDFLARE_GATEWAY_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + idToken,
+    },
+    body: JSON.stringify({ messages: messages }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(function () { return {}; });
+    throw new Error(err.error || 'Gateway HTTP ' + res.status);
+  }
+  return res.json();
+};

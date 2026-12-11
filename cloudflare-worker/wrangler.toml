@@ -1,0 +1,13 @@
+name = "deedox-ai-gateway"
+main = "src/index.ts"
+compatibility_date = "2025-02-01"
+account_id = "0faec8e7641356f23564021ba50ee6fe"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "DEEDOX_KV"
+id = "b9f23afcc30e4de8a2e78e9d86cd9445"
+
+[vars]
+FIREBASE_PROJECT_ID = "deedox-ai-workspace"
+ALLOWED_ORIGINS = "https://deedox-ai-devworkspace.vercel.app,https://deedox-control-plane.vercel.app,http://localhost:3001,http://localhost:4173"
