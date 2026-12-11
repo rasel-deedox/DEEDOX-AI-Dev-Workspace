@@ -243,7 +243,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 
         {/* Account & Tier Profile Pill (Always accessible) */}
         <button
-          onClick={openAuthModal}
+          onClick={() => openAuthModal()}
           className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-all ${
             isLight
               ? 'bg-zinc-50 border-zinc-200 text-zinc-800 hover:bg-zinc-100'
@@ -260,8 +260,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           ) : (
             <User className="w-3 h-3 text-[#8A8F98]" />
           )}
-          <span className="max-w-[95px] truncate">
-            {authUser ? authUser.displayName : 'Sign In'}
+          <span className="max-w-[140px] truncate">
+            {authUser ? authUser.email : 'Not Logged In | Sign In'}
           </span>
           {(isMonetizationEnabled || authUser) && (
             <span

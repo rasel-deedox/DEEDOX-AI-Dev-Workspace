@@ -377,6 +377,17 @@ export interface ElectronAPI {
   vaultSaveProvider?: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string; setActive?: boolean }) => Promise<{ success: boolean }>;
   vaultDeleteProvider?: (provider: string) => Promise<{ success: boolean }>;
   vaultTestProvider?: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string }) => Promise<{ success: boolean; message: string }>;
+
+  // Electron-Safe Google OAuth
+  googleOAuthLogin?: (config: { apiKey: string; authDomain: string; projectId: string; appId: string }) => Promise<{
+    success: boolean;
+    idToken?: string;
+    uid?: string;
+    email?: string;
+    displayName?: string;
+    photoURL?: string;
+    error?: string;
+  }>;
 }
 
 export interface MarketplaceItem {

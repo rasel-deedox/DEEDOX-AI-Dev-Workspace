@@ -56,7 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [newCatName, setNewCatName] = useState('');
 
   const isLight = currentTheme === 'soft-light';
-  const { isMonetizationEnabled, simulatedTier, openBillingModal } = useMonetization();
+  const { isMonetizationEnabled, simulatedTier, openBillingModal, authUser, openAuthModal } = useMonetization();
 
   const handleCreateCategory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -476,6 +476,61 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
       )}
+
+      {/* Bottom-Left Account Profile Widget */}
+      <div className="px-2 pb-2">
+        {authUser ? (
+          <button
+            type="button"
+            onClick={() => openAuthModal()}
+            className={`w-full p-2 rounded-lg border flex items-center justify-between gap-2 transition-colors ${
+              isLight
+                ? 'bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-900'
+                : 'bg-[#121215] border-white/[0.08] hover:bg-[#17171B] text-[#EDEDED]'
+            }`}
+            title={authUser.email}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {authUser.photoURL ? (
+                <img src={authUser.photoURL} alt={authUser.displayName} className="w-5 h-5 rounded-full object-cover shrink-0" />
+              ) : (
+                <div className="w-5 h-5 rounded-full bg-[#70E000]/15 border border-[#70E000]/35 flex items-center justify-center text-[10px] font-bold text-[#70E000] shrink-0">
+                  {authUser.displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span className="text-[10.5px] font-medium truncate">{authUser.email}</span>
+            </div>
+            <span
+              className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase shrink-0 ${
+                simulatedTier === 'pro' || simulatedTier === 'team'
+                  ? 'bg-[#70E000]/15 text-[#70E000] border border-[#70E000]/35'
+                  : isLight
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-950'
+              }`}
+            >
+              {simulatedTier === 'team' ? 'TEAM' : simulatedTier === 'pro' ? 'PRO' : 'FREE'}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openAuthModal()}
+            className={`w-full p-2 rounded-lg border flex items-center justify-between gap-2 text-[11px] font-semibold transition-colors ${
+              isLight
+                ? 'bg-white border-zinc-200 hover:bg-zinc-100 text-zinc-800'
+                : 'bg-[#121215] border-white/[0.08] hover:bg-[#1A1A20] text-[#EDEDED]'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <span className="w-5 h-5 rounded-full bg-white/[0.08] border border-white/[0.12] flex items-center justify-center text-[10px]">
+                G
+              </span>
+              <span className="truncate">Sign In with Gmail</span>
+            </span>
+          </button>
+        )}
+      </div>
 
       {/* Footer: User / Settings profile row */}
       <div className={`p-2 border-t ${isLight ? 'border-black/[0.06] bg-zinc-50' : 'border-white/[0.06] bg-[#0A0A0C]'

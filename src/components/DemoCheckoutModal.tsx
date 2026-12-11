@@ -10,7 +10,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useMonetization } from '../contexts/MonetizationContext';
-import { updateFirestorePlan } from '../services/firebaseAuthService';
+import { createOrderRecord, updateFirestorePlan } from '../services/firebaseAuthService';
 
 interface DemoCheckoutModalProps {
   currentTheme?: string;
@@ -70,6 +70,17 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
         if (authUser?.uid) {
           await updateFirestorePlan(authUser.uid, nextTier);
         }
+      }
+      if (authUser?.uid) {
+        await createOrderRecord({
+          orderId: `DDX-${Date.now()}`,
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName,
+          planPurchased: checkoutState.itemType === 'bundle' ? checkoutState.itemTitle : checkoutState.itemType,
+          amount: displayPrice,
+          paymentMethod,
+        });
       }
       setStage('success');
     }, 1200);

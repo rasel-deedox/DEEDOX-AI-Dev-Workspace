@@ -8,6 +8,7 @@ import {
 import type { AppSettings } from '../types';
 import { useMonetization } from '../contexts/MonetizationContext';
 import { ByokVaultSection } from './ByokVaultSection';
+import { signOutAccount } from '../services/firebaseAuthService';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -57,6 +58,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     projectRunCount,
     maxFreeRuns,
     resetProjectRuns,
+    authUser,
+    setAuthUser,
+    openAuthModal,
+    openCheckoutModal,
   } = useMonetization();
   const [enablePcApps, setEnablePcApps] = useState(settings.enablePcApps !== false);
   const [enableWebApps, setEnableWebApps] = useState(settings.enableWebApps !== false);
@@ -621,6 +626,75 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }`}></div>
                 </label>
               </div>
+            </div>
+
+            {/* Phase 5: Account & Subscription Section */}
+            <div className={`pt-3 border-t space-y-2.5 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Account &amp; Subscription</span>
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+                  simulatedTier === 'team' || simulatedTier === 'pro'
+                    ? 'bg-[#70E000]/15 border-[#70E000]/35 text-[#70E000]'
+                    : isLight
+                    ? 'bg-zinc-900 text-white border-zinc-900'
+                    : 'bg-white text-zinc-950 border-white'
+                }`}>
+                  {simulatedTier === 'team' ? 'TEAM ACTIVE' : simulatedTier === 'pro' ? 'PRO ACTIVE' : 'FREE PLAN'}
+                </span>
+              </div>
+
+              {authUser ? (
+                <div className={`p-3 rounded-xl border space-y-2 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className={`text-xs font-semibold truncate ${isLight ? 'text-zinc-900' : 'text-white'}`}>{authUser.displayName}</div>
+                      <div className="text-[11px] text-[#8A8F98] truncate">{authUser.email}</div>
+                      <div className="text-[10px] font-mono text-[#686870] truncate">UID: {authUser.uid}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    {simulatedTier === 'free' && (
+                      <button
+                        type="button"
+                        onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold ${
+                          isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+                        }`}
+                      >
+                        Upgrade to Pro
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await signOutAccount();
+                        setAuthUser(null);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium ${
+                        isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#A0A0A5] hover:text-white'
+                      }`}
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'}`}>
+                  <div>
+                    <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Not Logged In</div>
+                    <div className="text-[10px] text-[#8A8F98]">Sign in with Gmail to link your subscription</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 ${
+                      isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+                    }`}
+                  >
+                    Sign In with Gmail
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Investor & Judge Demo Controls (Default: 100% OFF) */}

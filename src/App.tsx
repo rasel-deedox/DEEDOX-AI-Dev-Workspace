@@ -20,6 +20,7 @@ import { AuthAccountModal } from './components/AuthAccountModal';
 import { DemoCheckoutModal } from './components/DemoCheckoutModal';
 import { FreeRunLimitModal } from './components/FreeRunLimitModal';
 import { MonetizationProvider, useMonetization } from './contexts/MonetizationContext';
+import { signOutAccount } from './services/firebaseAuthService';
 import { FolderPlus } from 'lucide-react';
 import type { 
   ProjectConfig, WorkspaceCategory, WorkspaceTab, 
@@ -94,7 +95,7 @@ export const App: React.FC = () => {
   });
 
   const currentTheme = settings.theme === 'soft-light' ? 'soft-light' : 'nova-dark';
-  const { canLaunchProject, incrementProjectRun } = useMonetization();
+  const { canLaunchProject, incrementProjectRun, isBanned, setAuthUser } = useMonetization();
   const [isFreeLimitModalOpen, setIsFreeLimitModalOpen] = useState(false);
   const handleToggleTheme = () => {
     const nextTheme: AppSettings['theme'] = currentTheme === 'soft-light' ? 'nova-dark' : 'soft-light';
@@ -1869,6 +1870,33 @@ export const App: React.FC = () => {
 
       {/* Phase 7: Interactive Demo Checkout Modal */}
       <DemoCheckoutModal currentTheme={currentTheme} />
+
+      {/* Phase 4: Real-Time Admin Suspension Lock Screen */}
+      {isBanned && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#030305]/95 backdrop-blur-xl p-6">
+          <div className="max-w-md w-full rounded-2xl border border-red-500/35 bg-[#0A0A0F] p-7 text-center space-y-4 shadow-2xl">
+            <div className="text-xs font-mono uppercase tracking-wider text-red-400">
+              Access Restricted
+            </div>
+            <h2 className="text-lg font-bold text-white">
+              Account Suspended by Administrator
+            </h2>
+            <p className="text-xs text-[#8A8F98] leading-relaxed">
+              Your DEEDOX account has been suspended in the Control Plane. Contact support at deedoxteam@gmail.com or sign out to switch accounts.
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOutAccount();
+                setAuthUser(null);
+              }}
+              className="px-5 py-2.5 rounded-xl bg-white text-zinc-950 text-xs font-bold hover:bg-zinc-200 transition-all"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

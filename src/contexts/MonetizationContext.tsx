@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { subscribeToUserProfile } from '../services/firebaseAuthService';
 
 export type SimulatedTier = 'free' | 'pro' | 'team';
 
@@ -16,7 +17,9 @@ export interface AuthUserProfile {
   uid: string;
   email: string;
   displayName: string;
+  photoURL?: string;
   plan: SimulatedTier;
+  status?: 'active' | 'banned';
   subscriptionStatus: 'active' | 'none';
   isJudgeDemo?: boolean;
   passkeyToken?: string;
@@ -46,6 +49,7 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   isEnforcementEnabled: boolean;
   maxFreeRuns: number;
   canLaunchProject: boolean;
+  isBanned: boolean;
   setMonetizationEnabled: (enabled: boolean) => void;
   setDemoAdsEnabled: (enabled: boolean) => void;
   setSimulatedTier: (tier: SimulatedTier) => void;
@@ -60,7 +64,8 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   openBillingModal: (reason?: string) => void;
   closeBillingModal: () => void;
   isAuthModalOpen: boolean;
-  openAuthModal: () => void;
+  authPromptReason: string | null;
+  openAuthModal: (reason?: string) => void;
   closeAuthModal: () => void;
   checkoutState: CheckoutTarget;
   openCheckoutModal: (target: Omit<CheckoutTarget, 'isOpen'>) => void;
@@ -135,7 +140,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return false;
     }
   });
+  const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
   const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
+  const [pendingCheckoutTarget, setPendingCheckoutTarget] = useState<Omit<CheckoutTarget, 'isOpen'> | null>(null);
 
   // Hydrate from Electron entitlement-cache.json on mount
   useEffect(() => {
@@ -155,6 +162,40 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     };
     hydrateFromDisk();
   }, []);
+
+  // Phase 4: Real-time Firestore onSnapshot listener for plan & ban status
+  useEffect(() => {
+    const uid = state.authUser?.uid;
+    if (!uid) return;
+    const unsubscribe = subscribeToUserProfile(uid, (patch) => {
+      setState((prev) => {
+        if (!prev.authUser || prev.authUser.uid !== uid) return prev;
+        const nextPlan = patch.plan || prev.authUser.plan;
+        const nextStatus = patch.status || prev.authUser.status || 'active';
+        if (
+          nextPlan === prev.authUser.plan &&
+          nextStatus === (prev.authUser.status || 'active') &&
+          nextPlan === prev.simulatedTier
+        ) {
+          return prev;
+        }
+        const nextUser: AuthUserProfile = {
+          ...prev.authUser,
+          plan: nextPlan,
+          status: nextStatus,
+          subscriptionStatus: nextPlan === 'free' ? 'none' : 'active',
+          updatedAt: new Date().toISOString(),
+        };
+        (window as any).electronAPI?.writeEntitlementCache?.(nextUser).catch(() => {});
+        return {
+          ...prev,
+          authUser: nextUser,
+          simulatedTier: nextPlan,
+        };
+      });
+    });
+    return () => unsubscribe();
+  }, [state.authUser?.uid]);
 
   useEffect(() => {
     try {
@@ -223,10 +264,16 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setState((prev) => ({
       ...prev,
       authUser: user,
-      simulatedTier: user ? user.plan : prev.simulatedTier,
+      simulatedTier: user ? user.plan : 'free',
     }));
     if (user) {
       (window as any).electronAPI?.writeEntitlementCache?.(user).catch(() => {});
+      setPendingCheckoutTarget((pending) => {
+        if (pending) {
+          setCheckoutState({ ...pending, isOpen: true });
+        }
+        return null;
+      });
     } else {
       (window as any).electronAPI?.writeEntitlementCache?.(null).catch(() => {});
     }
@@ -242,17 +289,33 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setBillingReason(null);
   }, []);
 
-  const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
+  const openAuthModal = useCallback((reason?: string) => {
+    setAuthPromptReason(reason || null);
+    setIsAuthModalOpen(true);
+  }, []);
+
   const closeAuthModal = useCallback(() => {
     try {
       localStorage.setItem('deedox_auth_prompt_dismissed', '1');
     } catch {}
+    setAuthPromptReason(null);
+    setPendingCheckoutTarget(null);
     setIsAuthModalOpen(false);
   }, []);
 
-  const openCheckoutModal = useCallback((target: Omit<CheckoutTarget, 'isOpen'>) => {
-    setCheckoutState({ ...target, isOpen: true });
-  }, []);
+  // Phase 3: Mandatory Gmail/OTP Login before Checkout
+  const openCheckoutModal = useCallback(
+    (target: Omit<CheckoutTarget, 'isOpen'>) => {
+      if (!state.authUser) {
+        setPendingCheckoutTarget(target);
+        setAuthPromptReason('Sign in with your Gmail account to activate Pro and link your subscription.');
+        setIsAuthModalOpen(true);
+        return;
+      }
+      setCheckoutState({ ...target, isOpen: true });
+    },
+    [state.authUser]
+  );
 
   const closeCheckoutModal = useCallback(() => {
     setCheckoutState((prev) => ({ ...prev, isOpen: false }));
@@ -267,6 +330,8 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const canLaunchProject =
     !state.isMonetizationEnabled || state.simulatedTier !== 'free' || state.projectRunCount < MAX_FREE_RUNS;
 
+  const isBanned = state.authUser?.status === 'banned';
+
   return (
     <MonetizationContext.Provider
       value={{
@@ -274,6 +339,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         isEnforcementEnabled: state.isMonetizationEnabled,
         maxFreeRuns: MAX_FREE_RUNS,
         canLaunchProject,
+        isBanned,
         setMonetizationEnabled,
         setDemoAdsEnabled,
         setSimulatedTier,
@@ -288,6 +354,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         openBillingModal,
         closeBillingModal,
         isAuthModalOpen,
+        authPromptReason,
         openAuthModal,
         closeAuthModal,
         checkoutState,
