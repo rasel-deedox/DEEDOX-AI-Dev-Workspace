@@ -14,6 +14,7 @@ import type {
 import { AgentMiniature, MINIATURE_CATALOG, type MiniatureShapeId } from './AgentMiniature';
 import { BUILTIN_AGENTS, DEFAULT_PERMISSIONS } from '../data/agentPresets';
 import { MultiAgentRoundtable } from './MultiAgentRoundtable';
+import { useMonetization } from '../contexts/MonetizationContext';
 import appLogo from '../assets/logo.png';
 
 interface PersonalAIAgentViewProps {
@@ -33,8 +34,8 @@ interface PersonalAIAgentViewProps {
 const FREE_MODELS = [
   { id: 'openrouter/free', label: 'openrouter/free (Universal Free AI Router)', badge: 'FREE' },
   { id: 'openrouter/auto', label: 'openrouter/auto (Auto Best Available)', badge: 'AUTO' },
-  { id: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet', badge: 'PAID' },
-  { id: 'openai/gpt-4o', label: 'OpenAI GPT-4o', badge: 'PAID' },
+  { id: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet [PRO]', badge: 'PRO' },
+  { id: 'openai/gpt-4o', label: 'OpenAI GPT-4o [PRO]', badge: 'PRO' },
   { id: 'qwen/qwen3.8-27b:free', label: 'Qwen 3.8 27B Free', badge: 'FREE' },
   { id: 'google/gemma-4-26b-a4b-it:free', label: 'Google Gemma 4 26B Free', badge: 'FREE' },
 ];
@@ -53,6 +54,7 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
   currentTheme = 'nova-dark',
 }) => {
   const isLight = currentTheme === 'soft-light';
+  const { simulatedTier, openBillingModal } = useMonetization();
 
   // Mode View: Single Specialist Copilot vs Multi-Agent Autonomous Roundtable
   const [viewMode, setViewMode] = useState<'copilot' | 'roundtable'>('copilot');
@@ -1627,12 +1629,31 @@ Instructions:
               {/* AI Model & Temperature */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={`block text-[11px] font-semibold uppercase tracking-wider mb-1 ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>
-                    AI Model
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className={`block text-[11px] font-semibold uppercase tracking-wider ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>
+                      AI Model
+                    </label>
+                    {simulatedTier === 'free' && (
+                      <button
+                        type="button"
+                        onClick={() => openBillingModal('Upgrade to Pro to unlock Claude 3.5 Sonnet, GPT-4o, and premium AI models.')}
+                        className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#F59E0B]/[0.14] text-[#F59E0B] border border-[#F59E0B]/45 hover:brightness-110"
+                      >
+                        PRO MODELS
+                      </button>
+                    )}
+                  </div>
                   <select
                     value={agentForm.selectedModel || 'openrouter/free'}
-                    onChange={(e) => setAgentForm({ ...agentForm, selectedModel: e.target.value })}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      const chosen = FREE_MODELS.find((m) => m.id === nextId);
+                      if (chosen?.badge === 'PRO' && simulatedTier === 'free') {
+                        openBillingModal('Upgrade to Pro to unlock Claude 3.5 Sonnet, GPT-4o, and premium AI models.');
+                        return;
+                      }
+                      setAgentForm({ ...agentForm, selectedModel: nextId });
+                    }}
                     className={`w-full px-2.5 py-2 rounded-xl border outline-none font-mono text-[11px] ${
                       isLight 
                         ? 'bg-zinc-50 border-black/10 focus:border-zinc-400 text-zinc-900' 

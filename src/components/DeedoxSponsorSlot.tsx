@@ -72,7 +72,20 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
       }));
 
     if (matchingLive.length > 0) return matchingLive;
-    if (variant === 'header' || variant === 'footer') return [];
+    if (variant === 'header' || variant === 'footer') {
+      const anyLive = (liveAds || [])
+        .filter((a) => a.active !== false)
+        .map((a) => ({
+          id: a.id,
+          brand: 'Sponsored',
+          headline: a.title,
+          body: a.body,
+          url: a.targetUrl || 'https://deedoxstudio.com',
+          cta: a.ctaLabel || 'Learn More',
+          imageUrl: a.imageUrl || undefined,
+        }));
+      if (anyLive.length > 0) return anyLive;
+    }
 
     if (customAd?.enabled && customAd.headline.trim()) {
       return [
@@ -120,11 +133,10 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   if (variant === 'header' || variant === 'footer') {
     return (
       <div
-        className={`mx-4 my-1.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-3 ${
-          isLight
-            ? 'bg-zinc-50 border-zinc-200 text-zinc-900'
-            : 'bg-[#0C0C11] border-white/[0.08] text-[#EDEDED]'
-        }`}
+        className={`mx-4 my-1.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-3 ${isLight
+          ? 'bg-zinc-50 border-zinc-200 text-zinc-900'
+          : 'bg-[#0C0C11] border-white/[0.08] text-[#EDEDED]'
+          }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <img
@@ -147,9 +159,8 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           <button
             type="button"
             onClick={() => openAdUrl(activeAd.url)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 ${
-              isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950 hover:bg-zinc-200'
-            }`}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 ${isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950 hover:bg-zinc-200'
+              }`}
           >
             <span>{activeAd.cta}</span>
             <ArrowUpRight className="w-3 h-3" />
@@ -180,19 +191,17 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   if (variant === 'ticker') {
     return (
       <div
-        className={`px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-[11px] transition-all ${
-          isLight
-            ? 'bg-zinc-100/90 border-black/[0.08] text-zinc-700'
-            : 'bg-[#121215] border-white/[0.07] text-[#A0A0A5]'
-        }`}
+        className={`px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-[11px] transition-all ${isLight
+          ? 'bg-zinc-100/90 border-black/[0.08] text-zinc-700'
+          : 'bg-[#121215] border-white/[0.07] text-[#A0A0A5]'
+          }`}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
-            className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase tracking-wider border shrink-0 ${
-              isLight
-                ? 'bg-zinc-200/70 text-zinc-700 border-black/[0.08]'
-                : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
-            }`}
+            className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase tracking-wider border shrink-0 ${isLight
+              ? 'bg-zinc-200/70 text-zinc-700 border-black/[0.08]'
+              : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
+              }`}
           >
             Sponsored
           </span>
@@ -203,9 +212,8 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           <button
             type="button"
             onClick={handleOpenAd}
-            className={`inline-flex items-center gap-0.5 hover:underline font-semibold shrink-0 ${
-              isLight ? 'text-zinc-900' : 'text-[#EDEDED]'
-            }`}
+            className={`inline-flex items-center gap-0.5 hover:underline font-semibold shrink-0 ${isLight ? 'text-zinc-900' : 'text-[#EDEDED]'
+              }`}
           >
             <span>{ad.cta}</span>
             <ArrowUpRight className="w-3 h-3" />
@@ -214,9 +222,8 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
         <button
           type="button"
           onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
-          className={`text-[10px] font-medium shrink-0 hover:underline ${
-            isLight ? 'text-zinc-500 hover:text-zinc-900' : 'text-[#8A8F98] hover:text-white'
-          }`}
+          className={`text-[10px] font-medium shrink-0 hover:underline ${isLight ? 'text-zinc-500 hover:text-zinc-900' : 'text-[#8A8F98] hover:text-white'
+            }`}
         >
           Remove Ads (Pro)
         </button>
@@ -227,17 +234,15 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   if (variant === 'banner') {
     return (
       <div
-        className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-          isLight
-            ? 'bg-white border-black/[0.08] shadow-sm'
-            : 'bg-[#121215] border-white/[0.07]'
-        }`}
+        className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${isLight
+          ? 'bg-white border-black/[0.08] shadow-sm'
+          : 'bg-[#121215] border-white/[0.07]'
+          }`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className={`w-14 h-10 rounded-lg border overflow-hidden flex items-center justify-center shrink-0 ${
-              isLight ? 'bg-zinc-100 border-black/[0.06]' : 'bg-[#080809] border-white/[0.08]'
-            }`}
+            className={`w-14 h-10 rounded-lg border overflow-hidden flex items-center justify-center shrink-0 ${isLight ? 'bg-zinc-100 border-black/[0.06]' : 'bg-[#080809] border-white/[0.08]'
+              }`}
           >
             {activeImage ? (
               <img
@@ -253,11 +258,10 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span
-                className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase tracking-wider border ${
-                  isLight
-                    ? 'bg-zinc-100 text-zinc-600 border-black/[0.08]'
-                    : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
-                }`}
+                className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase tracking-wider border ${isLight
+                  ? 'bg-zinc-100 text-zinc-600 border-black/[0.08]'
+                  : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
+                  }`}
               >
                 Sponsored
               </span>
@@ -277,11 +281,10 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           <button
             type="button"
             onClick={handleOpenAd}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1 ${
-              isLight
-                ? 'bg-zinc-900 text-white hover:bg-black'
-                : 'bg-white text-zinc-950 hover:bg-zinc-200'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1 ${isLight
+              ? 'bg-zinc-900 text-white hover:bg-black'
+              : 'bg-white text-zinc-950 hover:bg-zinc-200'
+              }`}
           >
             <span>{ad.cta}</span>
             <ExternalLink className="w-3 h-3" />
@@ -289,11 +292,10 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           <button
             type="button"
             onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
-            className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-medium border transition-colors ${
-              isLight
-                ? 'border-zinc-200 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-                : 'border-white/[0.08] text-[#8A8F98] hover:text-white hover:bg-white/[0.04]'
-            }`}
+            className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-medium border transition-colors ${isLight
+              ? 'border-zinc-200 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
+              : 'border-white/[0.08] text-[#8A8F98] hover:text-white hover:bg-white/[0.04]'
+              }`}
           >
             Remove Ads (Pro)
           </button>
@@ -305,28 +307,25 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   // Default: 'sidebar' compact card
   return (
     <div
-      className={`mx-2 mb-2 p-2.5 rounded-xl border transition-all ${
-        isLight
-          ? 'bg-white border-black/[0.08] shadow-sm'
-          : 'bg-[#121215] border-white/[0.07]'
-      }`}
+      className={`mx-2 mb-2 p-2.5 rounded-xl border transition-all ${isLight
+        ? 'bg-white border-black/[0.08] shadow-sm'
+        : 'bg-[#121215] border-white/[0.07]'
+        }`}
     >
       <div className="flex items-center justify-between mb-1.5">
         <span
-          className={`px-1.5 py-0.5 rounded text-[8.5px] font-mono font-semibold uppercase tracking-wider border ${
-            isLight
-              ? 'bg-zinc-100 text-zinc-600 border-black/[0.08]'
-              : 'bg-white/[0.06] text-[#8A8F98] border-white/[0.08]'
-          }`}
+          className={`px-1.5 py-0.5 rounded text-[8.5px] font-mono font-semibold uppercase tracking-wider border ${isLight
+            ? 'bg-zinc-100 text-zinc-600 border-black/[0.08]'
+            : 'bg-white/[0.06] text-[#8A8F98] border-white/[0.08]'
+            }`}
         >
           Sponsored
         </span>
         <button
           type="button"
           onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
-          className={`text-[9.5px] font-medium hover:underline ${
-            isLight ? 'text-zinc-500 hover:text-zinc-900' : 'text-[#8A8F98] hover:text-white'
-          }`}
+          className={`text-[9.5px] font-medium hover:underline ${isLight ? 'text-zinc-500 hover:text-zinc-900' : 'text-[#8A8F98] hover:text-white'
+            }`}
         >
           Remove Ads
         </button>
@@ -335,9 +334,8 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
       {activeImage && (
         <div
           onClick={handleOpenAd}
-          className={`w-full h-16 rounded-lg overflow-hidden border mb-2 cursor-pointer ${
-            isLight ? 'border-black/[0.06] bg-zinc-100' : 'border-white/[0.06] bg-[#080809]'
-          }`}
+          className={`w-full h-16 rounded-lg overflow-hidden border mb-2 cursor-pointer ${isLight ? 'border-black/[0.06] bg-zinc-100' : 'border-white/[0.06] bg-[#080809]'
+            }`}
         >
           <img
             src={activeImage}
@@ -358,9 +356,8 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
         <button
           type="button"
           onClick={handleOpenAd}
-          className={`text-[10px] font-semibold hover:underline inline-flex items-center gap-1 ${
-            isLight ? 'text-zinc-900' : 'text-[#EDEDED]'
-          }`}
+          className={`text-[10px] font-semibold hover:underline inline-flex items-center gap-1 ${isLight ? 'text-zinc-900' : 'text-[#EDEDED]'
+            }`}
         >
           <span>{ad.cta}</span>
           <ExternalLink className="w-2.5 h-2.5" />
@@ -372,15 +369,14 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
               type="button"
               onClick={() => setAdIndex(idx)}
               aria-label={`Show sponsor ${idx + 1}`}
-              className={`h-1.5 rounded-full transition-all ${
-                idx === adIndex % adsList.length
-                  ? isLight
-                    ? 'bg-zinc-900 w-3'
-                    : 'bg-white w-3'
-                  : isLight
+              className={`h-1.5 rounded-full transition-all ${idx === adIndex % adsList.length
+                ? isLight
+                  ? 'bg-zinc-900 w-3'
+                  : 'bg-white w-3'
+                : isLight
                   ? 'bg-zinc-300 w-1.5'
                   : 'bg-white/20 w-1.5'
-              }`}
+                }`}
             />
           ))}
         </div>

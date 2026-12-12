@@ -6,6 +6,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  increment,
   onSnapshot,
   serverTimestamp,
   type Firestore,
@@ -307,6 +308,76 @@ export function subscribeToLiveAds(
     },
     () => {}
   );
+}
+
+export async function validatePromoCodeInFirestore(
+  rawCode: string,
+  targetPlan: 'pro' | 'team'
+): Promise<{ valid: boolean; discountPercent: number; code: string; reason?: string }> {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) {
+    return { valid: false, discountPercent: 0, code: '', reason: 'Enter a promo code.' };
+  }
+  const services = getFirestoreSyncServices();
+  if (!services) {
+    return { valid: false, discountPercent: 0, code, reason: 'Firebase is not configured.' };
+  }
+  try {
+    const snap = await getDoc(doc(services.db, 'promo_codes', code));
+    if (!snap.exists()) {
+      return { valid: false, discountPercent: 0, code, reason: 'Promo code not found.' };
+    }
+    const data = snap.data();
+    if (data.active === false) {
+      return { valid: false, discountPercent: 0, code, reason: 'Promo code is paused.' };
+    }
+    const used = Number(data.usedCount || 0);
+    const max = Number(data.maxUses || 0);
+    if (max > 0 && used >= max) {
+      return { valid: false, discountPercent: 0, code, reason: 'Promo code usage limit reached.' };
+    }
+    const applicable = data.applicablePlan || 'all';
+    if (applicable !== 'all' && applicable !== targetPlan) {
+      return { valid: false, discountPercent: 0, code, reason: `Valid only for ${applicable.toUpperCase()} plan.` };
+    }
+    return {
+      valid: true,
+      discountPercent: Math.min(100, Math.max(0, Number(data.discountPercent || 0))),
+      code,
+    };
+  } catch (err: any) {
+    return { valid: false, discountPercent: 0, code, reason: err?.message || 'Could not validate promo code.' };
+  }
+}
+
+export async function incrementPromoCodeUsage(code: string): Promise<void> {
+  const services = getFirestoreSyncServices();
+  const normalized = code.trim().toUpperCase();
+  if (!services || !normalized) return;
+  try {
+    await setDoc(
+      doc(services.db, 'promo_codes', normalized),
+      { usedCount: increment(1) },
+      { merge: true }
+    );
+  } catch {
+    // Non-blocking if rules restrict increment
+  }
+}
+
+export async function saveOnboardingProfile(
+  uid: string,
+  onboardingProfile: { primaryFocus: string; aiPreference: string; mainGoal: string }
+): Promise<void> {
+  const services = getFirestoreSyncServices();
+  if (!services || !uid || uid.startsWith('local-')) return;
+  try {
+    await setDoc(
+      doc(services.db, 'users', uid),
+      { onboardingProfile, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  } catch {}
 }
 
 export function attachAuthSessionSync(

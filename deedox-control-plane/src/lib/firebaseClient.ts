@@ -10,7 +10,7 @@ import {
   onSnapshot,
   type Firestore,
 } from 'firebase/firestore';
-import type { AdCampaign, GlobalFlags, OrderRecord, PricingPlansConfig, UserAccount } from './types';
+import type { AdCampaign, GlobalFlags, OrderRecord, PricingPlansConfig, PromoCodeRecord, UserAccount } from './types';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
@@ -232,6 +232,56 @@ export async function deleteAdFromFirestore(id: string): Promise<void> {
   const db = getFirebaseClientDb();
   if (!db) return;
   await deleteDoc(doc(db, 'ads', id));
+}
+
+export function subscribeToPromoCodes(
+  onCodes: (codes: PromoCodeRecord[]) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) return () => {};
+  return onSnapshot(
+    collection(db, 'promo_codes'),
+    (snap) => {
+      const list: PromoCodeRecord[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          code: String(data.code || d.id).toUpperCase(),
+          discountPercent: Number(data.discountPercent || 0),
+          maxUses: Number(data.maxUses || 100),
+          usedCount: Number(data.usedCount || 0),
+          active: data.active !== false,
+          applicablePlan:
+            data.applicablePlan === 'pro' || data.applicablePlan === 'team'
+              ? data.applicablePlan
+              : 'all',
+          createdAt: toIsoString(data.createdAt),
+        };
+      });
+      onCodes(list);
+    },
+    () => {}
+  );
+}
+
+export async function savePromoCodeToFirestore(promo: PromoCodeRecord): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) throw new Error('Firebase Firestore not initialized.');
+  const normalized = promo.code.trim().toUpperCase();
+  await setDoc(
+    doc(db, 'promo_codes', normalized),
+    {
+      ...promo,
+      code: normalized,
+      createdAt: promo.createdAt || new Date().toISOString(),
+    },
+    { merge: true }
+  );
+}
+
+export async function deletePromoCodeFromFirestore(code: string): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) throw new Error('Firebase Firestore not initialized.');
+  await deleteDoc(doc(db, 'promo_codes', code.trim().toUpperCase()));
 }
 
 export async function updateFirestoreUser(

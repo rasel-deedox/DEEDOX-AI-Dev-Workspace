@@ -502,7 +502,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span
               className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase shrink-0 ${
                 simulatedTier === 'pro' || simulatedTier === 'team'
-                  ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/35'
+                  ? 'bg-[#F59E0B]/[0.14] text-[#F59E0B] border border-[#F59E0B]/45'
                   : isLight
                   ? 'bg-zinc-900 text-white'
                   : 'bg-white text-zinc-950'

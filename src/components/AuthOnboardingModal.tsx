@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMonetization } from '../contexts/MonetizationContext';
 import { GoogleIcon } from './GoogleIcon';
+import { OnboardingFlow } from './OnboardingFlow';
 import {
   signInWithGoogleAccount,
   signUpWithEmailAndVerification,
@@ -277,53 +278,13 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
         </div>
 
         {step === 'welcome' && !authUser ? (
-          <div className="mt-5 space-y-5">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight">
-                Local-First AI Workspace
-              </h2>
-              <p className="text-xs text-[#8A8F98] mt-1">
-                Everything runs locally on your Windows desktop with synchronized workspace controls.
-              </p>
-            </div>
-
-            <div className="space-y-2.5">
-              <div className={`p-3 rounded-xl border flex items-center gap-3 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
-                <FolderSearch className="w-4 h-4 text-indigo-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-semibold">Local Drive AutoScan</div>
-                  <div className="text-[11px] text-[#8A8F98]">Discover Git repositories across your drives in seconds.</div>
-                </div>
-              </div>
-              <div className={`p-3 rounded-xl border flex items-center gap-3 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
-                <Terminal className="w-4 h-4 text-indigo-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-semibold">Smart Terminal + Live Preview</div>
-                  <div className="text-[11px] text-[#8A8F98]">Stream logs, detect ports, and fix runtime errors in one click.</div>
-                </div>
-              </div>
-              <div className={`p-3 rounded-xl border flex items-center gap-3 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
-                <Users className="w-4 h-4 text-indigo-400 shrink-0" />
-                <div>
-                  <div className="text-xs font-semibold">7-Persona AI Roundtable</div>
-                  <div className="text-[11px] text-[#8A8F98]">Collaborate with specialized engineering agents locally.</div>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGetStarted}
-              className={`w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all ${
-                isLight
-                  ? 'bg-zinc-900 text-white hover:bg-zinc-800'
-                  : 'bg-white text-zinc-950 hover:brightness-110'
-              }`}
-            >
-              <span>Get Started</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <OnboardingFlow
+            isLight={isLight}
+            onComplete={() => {
+              setStep('auth');
+            }}
+            onSkipToLogin={handleGetStarted}
+          />
         ) : authUser ? (
           <div className="mt-4 space-y-4">
             <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
@@ -343,7 +304,7 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
                 </div>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase shrink-0 ${
                   simulatedTier === 'pro' || simulatedTier === 'team'
-                    ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                    ? 'bg-[#F59E0B]/[0.14] text-[#F59E0B] border border-[#F59E0B]/45'
                     : isLight
                     ? 'bg-zinc-900 text-white'
                     : 'bg-white text-zinc-950'

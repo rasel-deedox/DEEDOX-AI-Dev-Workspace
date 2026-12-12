@@ -275,6 +275,10 @@ export async function createOrderRecord(order: {
   displayName: string;
   planPurchased: string;
   amount: string;
+  originalPrice?: string;
+  promoCodeUsed?: string;
+  discountPercent?: number;
+  finalAmount?: number;
   paymentMethod: string;
   status?: 'COMPLETED' | 'PENDING_APPROVAL';
 }): Promise<void> {

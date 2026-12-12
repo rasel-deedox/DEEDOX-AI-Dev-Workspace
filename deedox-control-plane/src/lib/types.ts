@@ -114,6 +114,16 @@ export interface PricingPlansConfig {
   updatedAt?: string;
 }
 
+export interface PromoCodeRecord {
+  code: string;
+  discountPercent: number;
+  maxUses: number;
+  usedCount: number;
+  active: boolean;
+  applicablePlan: 'all' | 'pro' | 'team';
+  createdAt?: string;
+}
+
 export interface MarketplaceCatalogItem {
   id: string;
   slug: string;
