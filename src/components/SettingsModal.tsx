@@ -63,6 +63,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setAuthUser,
     openAuthModal,
     openCheckoutModal,
+    syncHealth,
+    forceSyncNow,
   } = useMonetization();
   const [enablePcApps, setEnablePcApps] = useState(settings.enablePcApps !== false);
   const [enableWebApps, setEnableWebApps] = useState(settings.enableWebApps !== false);
@@ -624,6 +626,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="text-[10px] font-mono text-[#686870] truncate">UID: {authUser.uid}</div>
                     </div>
                   </div>
+                  <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[10px] font-mono ${
+                    syncHealth.connected
+                      ? 'bg-[#70E000]/10 border-[#70E000]/25 text-[#70E000]'
+                      : 'bg-amber-500/10 border-amber-500/25 text-amber-400'
+                  }`}>
+                    <span className="truncate">
+                      {syncHealth.connected
+                        ? `Firestore Connected | Last Synced: ${syncHealth.lastSyncedAt ? new Date(syncHealth.lastSyncedAt).toLocaleTimeString() : 'Just now'}`
+                        : `Sync Pending${syncHealth.lastError ? ` (${syncHealth.lastError})` : ''}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { void forceSyncNow(); }}
+                      className="underline font-semibold shrink-0 hover:opacity-80"
+                    >
+                      Force Sync Now
+                    </button>
+                  </div>
                   <div className="flex items-center gap-2 pt-1">
                     {simulatedTier === 'free' && (
                       <button
@@ -642,9 +662,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         setAuthUser(null);
                         openAuthModal();
                       }}
-                      className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium ${
-                        isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#EDEDED] hover:bg-white/10'
-                      }`}
+                      className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium ${isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#EDEDED] hover:bg-white/10'
+                        }`}
                     >
                       Switch Account
                     </button>
@@ -654,9 +673,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         await signOutAccount();
                         setAuthUser(null);
                       }}
-                      className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium ${
-                        isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#A0A0A5] hover:text-white'
-                      }`}
+                      className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium ${isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#A0A0A5] hover:text-white'
+                        }`}
                     >
                       Log Out
                     </button>
@@ -671,9 +689,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => openAuthModal()}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-2 ${
-                      isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-2 ${isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+                      }`}
                   >
                     <GoogleIcon size={14} />
                     <span>Sign In with Google</span>

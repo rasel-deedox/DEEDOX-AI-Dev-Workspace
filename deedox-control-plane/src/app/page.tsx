@@ -6,6 +6,12 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { useToast } from '@/components/ToastProvider';
 import type { GlobalFlags } from '@/lib/types';
 import {
+  subscribeToLiveUsers,
+  subscribeToLiveOrdersCount,
+  syncGlobalFlagsToFirestore,
+  type LiveUserAccount,
+} from '@/lib/firebaseClient';
+import {
   Power,
   ShieldCheck,
   Megaphone,
@@ -15,6 +21,8 @@ import {
   Activity,
   DollarSign,
   Eye,
+  RefreshCw,
+  Wifi,
 } from 'lucide-react';
 
 interface OverviewData {
@@ -37,6 +45,9 @@ interface OverviewData {
 export default function OverviewPage() {
   const { showToast } = useToast();
   const [data, setData] = useState<OverviewData | null>(null);
+  const [liveUsers, setLiveUsers] = useState<LiveUserAccount[] | null>(null);
+  const [liveOrdersCount, setLiveOrdersCount] = useState<number | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const fetchOverview = useCallback(async () => {
     const res = await fetch('/api/admin/overview', { cache: 'no-store' });
@@ -47,7 +58,19 @@ export default function OverviewPage() {
 
   useEffect(() => {
     fetchOverview();
-  }, [fetchOverview]);
+  }, [fetchOverview, refreshTick]);
+
+  useEffect(() => {
+    const unsubUsers = subscribeToLiveUsers(
+      (list) => setLiveUsers(list),
+      () => setLiveUsers(null)
+    );
+    const unsubOrders = subscribeToLiveOrdersCount((count) => setLiveOrdersCount(count));
+    return () => {
+      unsubUsers();
+      unsubOrders();
+    };
+  }, [refreshTick]);
 
   const toggleFlag = async (key: keyof GlobalFlags, nextVal: boolean) => {
     const res = await fetch('/api/v1/client-config', {
@@ -55,6 +78,7 @@ export default function OverviewPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ [key]: nextVal }),
     });
+    await syncGlobalFlagsToFirestore({ [key]: nextVal });
     if (res.ok) {
       await fetchOverview();
       showToast('Saved & Synced');
@@ -64,7 +88,29 @@ export default function OverviewPage() {
   };
 
   const flags = data?.flags;
-  const kpis = data?.kpis;
+  const baseKpis = data?.kpis;
+  const kpis = baseKpis
+    ? liveUsers
+      ? (() => {
+          const totalUsers = liveUsers.length;
+          const freeUsers = liveUsers.filter((u) => u.plan === 'free').length;
+          const proUsers = liveUsers.filter((u) => u.plan === 'pro').length;
+          const teamUsers = liveUsers.filter((u) => u.plan === 'team').length;
+          const paidUsers = proUsers + teamUsers;
+          return {
+            ...baseKpis,
+            totalUsers,
+            freeUsers,
+            proUsers,
+            teamUsers,
+            conversionPct: totalUsers > 0 ? Math.round((paidUsers / totalUsers) * 100) : 0,
+            projectedMrr: proUsers * 12 + teamUsers * 29,
+            totalProjectRunsToday:
+              liveOrdersCount !== null ? liveOrdersCount : baseKpis.totalProjectRunsToday,
+          };
+        })()
+      : baseKpis
+    : undefined;
   const maxImpressions = Math.max(1, ...(data?.adBreakdown.map((a) => a.impressions) || [1]));
 
   return (
@@ -78,7 +124,29 @@ export default function OverviewPage() {
               Remote kill-switches, monetization telemetry, and live desktop config broadcast
             </p>
           </div>
-          <StatusBadge status="LIVE" />
+          <div className="flex items-center gap-2">
+            <div
+              className={`px-3 py-1.5 rounded-xl border text-[11px] font-mono inline-flex items-center gap-2 ${
+                liveUsers
+                  ? 'bg-[#70E000]/10 border-[#70E000]/30 text-[#70E000]'
+                  : 'bg-white/[0.04] border-white/[0.08] text-[#8A8F98]'
+              }`}
+            >
+              <Wifi className="w-3.5 h-3.5" />
+              <span>
+                {liveUsers ? `Firebase Live | ${liveUsers.length} Users Synced` : 'Local Telemetry'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefreshTick((t) => t + 1)}
+              className="px-3 py-1.5 rounded-xl border border-white/[0.08] bg-[#0A0A0F] text-xs text-[#EDEDED] hover:bg-white/[0.06] inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh Live Data</span>
+            </button>
+            <StatusBadge status="LIVE" />
+          </div>
         </div>
 
         {/* Top Master Switches */}

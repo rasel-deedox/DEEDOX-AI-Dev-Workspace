@@ -1,5 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { subscribeToUserProfile } from '../services/firebaseAuthService';
+import {
+  attachAuthSessionSync,
+  flushPendingUserSyncs,
+  subscribeToGlobalFlags,
+  syncUserToFirestore,
+  updatePresenceHeartbeat,
+  type SyncHealthState,
+} from '../services/firestoreSync';
 
 export type SimulatedTier = 'free' | 'pro' | 'team';
 
@@ -72,6 +80,8 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   closeCheckoutModal: () => void;
   shouldShowAds: boolean;
   isProUnlocked: boolean;
+  syncHealth: SyncHealthState;
+  forceSyncNow: () => Promise<void>;
 }
 
 const STORAGE_KEY = 'deedox_monetization_state_v1';
@@ -142,6 +152,11 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
   const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
+  const [syncHealth, setSyncHealth] = useState<SyncHealthState>({
+    connected: false,
+    lastSyncedAt: null,
+    lastError: null,
+  });
   const [pendingCheckoutTarget, setPendingCheckoutTarget] = useState<Omit<CheckoutTarget, 'isOpen'> | null>(null);
 
   // Hydrate from Electron entitlement-cache.json on mount
@@ -163,11 +178,66 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     hydrateFromDisk();
   }, []);
 
-  // Phase 4: Real-time Firestore onSnapshot listener for plan & ban status
+  // Phase 2 & 4: Real-time Firestore onSnapshot listener, session sync, 60s heartbeat, and global flags
+  useEffect(() => {
+    const unsubAuth = attachAuthSessionSync((syncedProfile) => {
+      setSyncHealth({ connected: true, lastSyncedAt: new Date().toISOString(), lastError: null });
+      setState((prev) => ({
+        ...prev,
+        authUser: syncedProfile,
+        simulatedTier: syncedProfile.plan,
+      }));
+    });
+
+    const unsubFlags = subscribeToGlobalFlags(
+      (flags) => {
+        setSyncHealth((prev) => ({ ...prev, connected: true, lastSyncedAt: new Date().toISOString() }));
+        setState((prev) => ({
+          ...prev,
+          isMonetizationEnabled:
+            typeof flags.monetizationEnforcement === 'boolean'
+              ? flags.monetizationEnforcement
+              : prev.isMonetizationEnabled,
+          isDemoAdsEnabled:
+            typeof flags.contextualAdsEnabled === 'boolean'
+              ? flags.contextualAdsEnabled
+              : prev.isDemoAdsEnabled,
+        }));
+      },
+      (errCode) => {
+        setSyncHealth((prev) => ({ ...prev, lastError: errCode }));
+      }
+    );
+
+    const handleOnline = () => {
+      void flushPendingUserSyncs();
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      unsubAuth();
+      unsubFlags();
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
   useEffect(() => {
     const uid = state.authUser?.uid;
+    const email = state.authUser?.email || '';
+    const displayName = state.authUser?.displayName;
+    const photoURL = state.authUser?.photoURL;
     if (!uid) return;
+
+    void syncUserToFirestore({ uid, email, displayName, photoURL }).then((res) => {
+      if (res.ok) {
+        setSyncHealth({ connected: true, lastSyncedAt: new Date().toISOString(), lastError: null });
+      } else if (res.error && !res.error.includes('Non-Firebase')) {
+        setSyncHealth((prev) => ({ ...prev, connected: false, lastError: res.error || null }));
+      }
+    });
+
     const unsubscribe = subscribeToUserProfile(uid, (patch) => {
+      setSyncHealth({ connected: true, lastSyncedAt: new Date().toISOString(), lastError: null });
       setState((prev) => {
         if (!prev.authUser || prev.authUser.uid !== uid) return prev;
         const nextPlan = patch.plan || prev.authUser.plan;
@@ -194,7 +264,21 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         };
       });
     });
-    return () => unsubscribe();
+
+    const heartbeatTimer = window.setInterval(() => {
+      void updatePresenceHeartbeat(uid, true);
+    }, 60000);
+
+    const handleBeforeUnload = () => {
+      void updatePresenceHeartbeat(uid, false);
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      unsubscribe();
+      window.clearInterval(heartbeatTimer);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
   }, [state.authUser?.uid]);
 
   useEffect(() => {
@@ -321,6 +405,26 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setCheckoutState((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
+  const forceSyncNow = useCallback(async () => {
+    if (!state.authUser) return;
+    const res = await syncUserToFirestore({
+      uid: state.authUser.uid,
+      email: state.authUser.email,
+      displayName: state.authUser.displayName,
+      photoURL: state.authUser.photoURL,
+    });
+    if (res.ok && res.profile) {
+      setSyncHealth({ connected: true, lastSyncedAt: new Date().toISOString(), lastError: null });
+      setState((prev) => ({
+        ...prev,
+        authUser: res.profile!,
+        simulatedTier: res.profile!.plan,
+      }));
+    } else {
+      setSyncHealth((prev) => ({ ...prev, connected: false, lastError: res.error || 'Sync failed' }));
+    }
+  }, [state.authUser]);
+
   const shouldShowAds =
     state.isMonetizationEnabled && state.isDemoAdsEnabled && state.simulatedTier === 'free';
 
@@ -362,6 +466,8 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         closeCheckoutModal,
         shouldShowAds,
         isProUnlocked,
+        syncHealth,
+        forceSyncNow,
       }}
     >
       {children}

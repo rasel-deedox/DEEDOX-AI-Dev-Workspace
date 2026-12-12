@@ -16,9 +16,11 @@ import {
   getDoc,
   setDoc,
   onSnapshot,
+  serverTimestamp,
   type Firestore,
 } from 'firebase/firestore';
 import type { AuthUserProfile, SimulatedTier } from '../contexts/MonetizationContext';
+import { withExponentialRetry } from './firestoreSync';
 
 export const GOOGLE_WEB_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ||
@@ -166,15 +168,34 @@ async function syncUserDocInFirestore(
   defaultPlan: SimulatedTier = 'free'
 ): Promise<AuthUserProfile> {
   const ref = doc(db, 'users', uid);
-  const snap = await getDoc(ref);
+  const snap = await withExponentialRetry(() => getDoc(ref));
   const now = new Date().toISOString();
+  const platformName =
+    typeof navigator !== 'undefined' && navigator.platform ? navigator.platform : 'win32';
 
   if (snap.exists()) {
     const data = snap.data();
     const plan: SimulatedTier =
       data.plan === 'pro' || data.plan === 'team' ? data.plan : 'free';
     const status = data.status === 'banned' ? 'banned' : 'active';
-    await setDoc(ref, { lastSeenAt: now, updatedAt: now, emailVerified }, { merge: true });
+    await withExponentialRetry(() =>
+      setDoc(
+        ref,
+        {
+          email: data.email || email,
+          displayName: data.displayName || displayName,
+          photoURL: data.photoURL || photoURL || '',
+          lastLoginAt: serverTimestamp(),
+          lastSeenAt: serverTimestamp(),
+          updatedAt: now,
+          emailVerified,
+          isOnline: true,
+          appVersion: '1.0.0',
+          platform: platformName,
+        },
+        { merge: true }
+      )
+    );
     return {
       uid,
       email: data.email || email,
@@ -202,21 +223,28 @@ async function syncUserDocInFirestore(
     updatedAt: now,
   };
 
-    await setDoc(ref, {
-    uid: newProfile.uid,
-    email: newProfile.email,
-    displayName: newProfile.displayName,
-    photoURL: newProfile.photoURL,
-    plan: newProfile.plan,
-    status: 'active',
-    emailVerified,
-    subscriptionStatus: newProfile.subscriptionStatus,
-    passkeyToken: newProfile.passkeyToken,
-    createdAt: now,
-    lastSeenAt: now,
-    updatedAt: now,
-    source: 'desktop-app',
-  });
+  await withExponentialRetry(() =>
+    setDoc(ref, {
+      uid: newProfile.uid,
+      email: newProfile.email,
+      displayName: newProfile.displayName,
+      photoURL: newProfile.photoURL,
+      plan: newProfile.plan,
+      status: 'active',
+      usedMinutesToday: 0,
+      emailVerified,
+      subscriptionStatus: newProfile.subscriptionStatus,
+      passkeyToken: newProfile.passkeyToken,
+      isOnline: true,
+      appVersion: '1.0.0',
+      platform: platformName,
+      createdAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+      lastSeenAt: serverTimestamp(),
+      updatedAt: now,
+      source: 'desktop-app',
+    })
+  );
   void triggerWelcomeEmail(newProfile.uid, newProfile.email, newProfile.displayName);
   return newProfile;
 }

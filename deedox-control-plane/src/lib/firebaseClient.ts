@@ -1,5 +1,14 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type Auth } from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  onSnapshot,
+  type Firestore,
+} from 'firebase/firestore';
+import type { GlobalFlags, UserAccount } from './types';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
@@ -14,19 +23,141 @@ export function isFirebaseClientConfigured(): boolean {
 
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
+let dbInstance: Firestore | null = null;
 
-export function getFirebaseClientAuth(): Auth | null {
+function ensureFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseClientConfigured()) return null;
   try {
     if (!appInstance) {
       appInstance = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
     }
-    if (!authInstance) {
-      authInstance = getAuth(appInstance);
-    }
-    return authInstance;
+    return appInstance;
   } catch {
     return null;
+  }
+}
+
+export function getFirebaseClientAuth(): Auth | null {
+  const app = ensureFirebaseApp();
+  if (!app) return null;
+  if (!authInstance) authInstance = getAuth(app);
+  return authInstance;
+}
+
+export function getFirebaseClientDb(): Firestore | null {
+  const app = ensureFirebaseApp();
+  if (!app) return null;
+  if (!dbInstance) dbInstance = getFirestore(app);
+  return dbInstance;
+}
+
+function toIsoString(val: unknown): string {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'object' && val !== null && 'toDate' in val && typeof (val as any).toDate === 'function') {
+    return (val as any).toDate().toISOString();
+  }
+  return '';
+}
+
+export interface LiveUserAccount extends UserAccount {
+  photoURL?: string;
+  isOnline?: boolean;
+  lastLoginAt?: string;
+  appVersion?: string;
+  platform?: string;
+}
+
+export function subscribeToLiveUsers(
+  onUsers: (users: LiveUserAccount[]) => void,
+  onError?: (errCode: string) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) {
+    onError?.('firebase-not-configured');
+    return () => {};
+  }
+  return onSnapshot(
+    collection(db, 'users'),
+    (snap) => {
+      const list: LiveUserAccount[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          uid: data.uid || d.id,
+          email: data.email || '',
+          displayName: data.displayName || (data.email ? String(data.email).split('@')[0] : 'Builder'),
+          photoURL: data.photoURL || '',
+          plan: data.plan === 'pro' || data.plan === 'team' ? data.plan : 'free',
+          status: data.status === 'banned' ? 'banned' : 'active',
+          usedMinutesToday: typeof data.usedMinutesToday === 'number' ? data.usedMinutesToday : 0,
+          isOnline: Boolean(data.isOnline),
+          lastLoginAt: toIsoString(data.lastLoginAt) || toIsoString(data.updatedAt),
+          lastSeenAt: toIsoString(data.lastSeenAt) || toIsoString(data.updatedAt),
+          appVersion: data.appVersion || '',
+          platform: data.platform || '',
+        };
+      });
+      list.sort((a, b) => {
+        const ta = new Date(a.lastLoginAt || a.lastSeenAt || 0).getTime();
+        const tb = new Date(b.lastLoginAt || b.lastSeenAt || 0).getTime();
+        return tb - ta;
+      });
+      onUsers(list);
+    },
+    (err) => {
+      onError?.(err?.code || err?.message || 'firestore-read-error');
+    }
+  );
+}
+
+export function subscribeToLiveOrdersCount(
+  onCount: (count: number) => void,
+  onError?: (errCode: string) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) return () => {};
+  return onSnapshot(
+    collection(db, 'orders'),
+    (snap) => onCount(snap.size),
+    (err) => onError?.(err?.code || err?.message || 'orders-read-error')
+  );
+}
+
+export async function updateFirestoreUser(
+  uid: string,
+  patch: Partial<{
+    plan: 'free' | 'pro' | 'team';
+    status: 'active' | 'banned';
+    usedMinutesToday: number;
+    subscriptionStatus: 'active' | 'none';
+  }>
+): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) throw new Error('Firebase Firestore not initialized.');
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
+}
+
+export async function syncGlobalFlagsToFirestore(flags: Partial<GlobalFlags>): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) return;
+  try {
+    await setDoc(
+      doc(db, 'system_config', 'global_flags'),
+      {
+        ...flags,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Ignore if admin is PIN-only without Firebase auth token
   }
 }
 
@@ -36,6 +167,7 @@ export async function signInAdminWithGoogle(): Promise<{ email: string; name: st
     throw new Error('Firebase client keys are not configured. Use Master Admin PIN.');
   }
   const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
   return {
     email: (result.user.email || '').toLowerCase(),
