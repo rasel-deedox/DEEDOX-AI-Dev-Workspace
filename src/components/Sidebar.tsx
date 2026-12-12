@@ -434,9 +434,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Contextual DEEDOX Demo Ad (Rendered ONLY when Demo Ads ON & Free Tier) */}
       <DeedoxSponsorSlot variant="sidebar" currentTheme={currentTheme} />
 
-      {/* Monetization Tier Pill (Rendered ONLY when Monetization Toggle is ON) */}
-      {isMonetizationEnabled && (
-        <div className="px-2 pb-2">
+      {/* Monetization & Subscription Pill (Always accessible for Upgrade / Plans) */}
+      <div className="px-2 pb-2">
           {simulatedTier === 'free' ? (
             <div className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
               isLight ? 'bg-white border-zinc-200' : 'bg-[#121215] border-white/[0.08]'
@@ -475,8 +474,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className="text-[9px] font-mono text-[#F5A623]">AD-FREE</span>
             </button>
           )}
-        </div>
-      )}
+      </div>
 
       {/* Bottom-Left Account Profile Widget */}
       <div className="px-2 pb-2">

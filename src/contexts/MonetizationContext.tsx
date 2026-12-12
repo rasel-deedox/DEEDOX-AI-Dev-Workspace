@@ -196,8 +196,19 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     fetch('https://deedox-control-plane.vercel.app/api/v1/client-config', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
-        if (cfg?.flags && typeof cfg.flags.demoFeaturesEnabled === 'boolean') {
-          setDemoFeaturesEnabled(cfg.flags.demoFeaturesEnabled);
+        if (cfg?.flags) {
+          if (typeof cfg.flags.demoFeaturesEnabled === 'boolean') {
+            setDemoFeaturesEnabled(cfg.flags.demoFeaturesEnabled);
+          }
+          if (typeof cfg.flags.autoApprovePurchases === 'boolean') {
+            setAutoApprovePurchases(cfg.flags.autoApprovePurchases);
+          }
+          if (typeof cfg.flags.contextualAdsEnabled === 'boolean') {
+            setState((prev) => ({ ...prev, isDemoAdsEnabled: cfg.flags.contextualAdsEnabled }));
+          }
+          if (typeof cfg.flags.monetizationEnforcement === 'boolean') {
+            setState((prev) => ({ ...prev, isMonetizationEnabled: cfg.flags.monetizationEnforcement }));
+          }
         }
       })
       .catch(() => {});
@@ -466,8 +477,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [state.authUser]);
 
-  const shouldShowAds =
-    state.isMonetizationEnabled && state.isDemoAdsEnabled && state.simulatedTier === 'free';
+  const shouldShowAds = state.isDemoAdsEnabled && state.simulatedTier === 'free';
 
   const isProUnlocked =
     !state.isMonetizationEnabled || state.simulatedTier === 'pro' || state.simulatedTier === 'team';
