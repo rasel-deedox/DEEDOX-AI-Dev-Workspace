@@ -9,6 +9,7 @@ import type { WorkspaceCategory, ProjectConfig, ProjectRuntime, MiniApp } from '
 import { AgentMiniature } from './AgentMiniature';
 import { useMonetization } from '../contexts/MonetizationContext';
 import { DeedoxSponsorSlot } from './DeedoxSponsorSlot';
+import { GoogleIcon } from './GoogleIcon';
 import appLogo from '../assets/logo.png';
 
 interface SidebarProps {
@@ -523,10 +524,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <span className="inline-flex items-center gap-2 truncate">
-              <span className="w-5 h-5 rounded-full bg-white/[0.08] border border-white/[0.12] flex items-center justify-center text-[10px]">
-                G
-              </span>
-              <span className="truncate">Sign In with Gmail</span>
+              <GoogleIcon size={16} className="shrink-0" />
+              <span className="truncate">Sign In with Google</span>
             </span>
           </button>
         )}

@@ -6,6 +6,7 @@ import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signOut as firebaseSignOut,
   type Auth,
 } from 'firebase/auth';
@@ -19,22 +20,9 @@ import {
 } from 'firebase/firestore';
 import type { AuthUserProfile, SimulatedTier } from '../contexts/MonetizationContext';
 
-export const JUDGE_DEMO_ACCOUNTS = {
-  pro: {
-    email: 'judge.pro@deedox.site',
-    password: 'DeedoxPro2026!',
-    displayName: 'Hackathon Judge (PRO)',
-    plan: 'pro' as SimulatedTier,
-    uid: 'judge-demo-pro-2026',
-  },
-  free: {
-    email: 'judge.free@deedox.site',
-    password: 'DeedoxFree2026!',
-    displayName: 'Hackathon Judge (FREE)',
-    plan: 'free' as SimulatedTier,
-    uid: 'judge-demo-free-2026',
-  },
-};
+export const GOOGLE_WEB_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ||
+  '272069557271-9lkgmanhk2g0psf0c5ujrqedemc1d0q4.apps.googleusercontent.com';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
@@ -71,6 +59,7 @@ async function syncUserDocInFirestore(
   email: string,
   displayName: string,
   photoURL?: string,
+  emailVerified = true,
   defaultPlan: SimulatedTier = 'free'
 ): Promise<AuthUserProfile> {
   const ref = doc(db, 'users', uid);
@@ -82,7 +71,7 @@ async function syncUserDocInFirestore(
     const plan: SimulatedTier =
       data.plan === 'pro' || data.plan === 'team' ? data.plan : 'free';
     const status = data.status === 'banned' ? 'banned' : 'active';
-    await setDoc(ref, { lastSeenAt: now, updatedAt: now }, { merge: true });
+    await setDoc(ref, { lastSeenAt: now, updatedAt: now, emailVerified }, { merge: true });
     return {
       uid,
       email: data.email || email,
@@ -117,6 +106,7 @@ async function syncUserDocInFirestore(
     photoURL: newProfile.photoURL,
     plan: newProfile.plan,
     status: 'active',
+    emailVerified,
     subscriptionStatus: newProfile.subscriptionStatus,
     passkeyToken: newProfile.passkeyToken,
     createdAt: now,
@@ -142,7 +132,7 @@ export async function updateFirestorePlan(uid: string, plan: SimulatedTier): Pro
       { merge: true }
     );
   } catch {
-    // Graceful offline fallback
+    // Ignore offline errors
   }
 }
 
@@ -166,7 +156,7 @@ export async function createOrderRecord(order: {
     try {
       await setDoc(doc(services.db, 'orders', order.orderId), payload);
     } catch {
-      // Ignore Firestore write errors in offline/demo mode
+      // Ignore offline errors
     }
   }
 
@@ -186,7 +176,7 @@ export function subscribeToUserProfile(
   onUpdate: (patch: { plan?: SimulatedTier; status?: 'active' | 'banned' }) => void
 ): () => void {
   const services = getFirebaseServices();
-  if (!services || !uid || uid.startsWith('local-') || uid.startsWith('judge-')) {
+  if (!services || !uid || uid.startsWith('local-')) {
     return () => {};
   }
   const ref = doc(services.db, 'users', uid);
@@ -204,7 +194,7 @@ export function subscribeToUserProfile(
       onUpdate({ plan, status });
     },
     () => {
-      // Ignore snapshot permission/offline errors
+      // Ignore listener errors
     }
   );
 }
@@ -215,22 +205,31 @@ export async function signInWithGoogleAccount(): Promise<AuthUserProfile> {
     throw new Error('Firebase configuration is missing.');
   }
 
-  // Electron-Safe Loopback Child Window OAuth Flow
+  // System Browser Loopback OAuth (Chrome Google Account Chooser with prompt=select_account)
   if (window.electronAPI?.googleOAuthLogin) {
-    const oauthRes = await window.electronAPI.googleOAuthLogin(firebaseConfig);
+    const oauthRes = await window.electronAPI.googleOAuthLogin({
+      clientId: GOOGLE_WEB_CLIENT_ID,
+    });
     if (!oauthRes?.success || !oauthRes.idToken) {
       throw new Error(oauthRes?.error || 'Google sign-in was cancelled or failed.');
     }
     const credential = GoogleAuthProvider.credential(oauthRes.idToken);
     const cred = await signInWithCredential(services.auth, credential);
-    const email = cred.user.email || oauthRes.email || 'builder@gmail.com';
-    const displayName = cred.user.displayName || oauthRes.displayName || email.split('@')[0];
-    const photoURL = cred.user.photoURL || oauthRes.photoURL || '';
-    return syncUserDocInFirestore(services.db, cred.user.uid, email, displayName, photoURL, 'free');
+    const email = cred.user.email || 'builder@gmail.com';
+    const displayName = cred.user.displayName || email.split('@')[0];
+    return syncUserDocInFirestore(
+      services.db,
+      cred.user.uid,
+      email,
+      displayName,
+      cred.user.photoURL || '',
+      true,
+      'free'
+    );
   }
 
-  // Web browser fallback
   const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   const cred = await signInWithPopup(services.auth, provider);
   const email = cred.user.email || 'builder@gmail.com';
   const displayName = cred.user.displayName || email.split('@')[0];
@@ -240,80 +239,70 @@ export async function signInWithGoogleAccount(): Promise<AuthUserProfile> {
     email,
     displayName,
     cred.user.photoURL || '',
+    true,
+    'free'
+  );
+}
+
+export async function signUpWithEmailAndVerification(
+  emailInput: string,
+  password: string
+): Promise<{ pendingVerification: true; email: string }> {
+  const services = getFirebaseServices();
+  if (!services) {
+    throw new Error('Firebase configuration is missing.');
+  }
+  const email = emailInput.trim().toLowerCase();
+  const cred = await createUserWithEmailAndPassword(services.auth, email, password);
+  await sendEmailVerification(cred.user);
+  return { pendingVerification: true, email };
+}
+
+export async function resendVerificationEmail(): Promise<void> {
+  const services = getFirebaseServices();
+  if (!services?.auth.currentUser) {
+    throw new Error('No pending email sign-up session found.');
+  }
+  await sendEmailVerification(services.auth.currentUser);
+}
+
+export async function checkEmailVerifiedAndSync(): Promise<AuthUserProfile> {
+  const services = getFirebaseServices();
+  const user = services?.auth.currentUser;
+  if (!services || !user) {
+    throw new Error('No active sign-up session. Please sign in again.');
+  }
+  await user.reload();
+  if (!user.emailVerified) {
+    throw new Error('Email is not verified yet. Please click the verification link in your inbox.');
+  }
+  const email = user.email || '';
+  const displayName = user.displayName || email.split('@')[0];
+  return syncUserDocInFirestore(
+    services.db,
+    user.uid,
+    email,
+    displayName,
+    user.photoURL || '',
+    true,
     'free'
   );
 }
 
 export async function signInWithEmailPassword(
   emailInput: string,
-  password: string,
-  isSignUp = false
+  password: string
 ): Promise<AuthUserProfile> {
-  const email = emailInput.trim().toLowerCase();
-
-  if (email === JUDGE_DEMO_ACCOUNTS.pro.email && password === JUDGE_DEMO_ACCOUNTS.pro.password) {
-    return {
-      uid: JUDGE_DEMO_ACCOUNTS.pro.uid,
-      email: JUDGE_DEMO_ACCOUNTS.pro.email,
-      displayName: JUDGE_DEMO_ACCOUNTS.pro.displayName,
-      plan: 'pro',
-      status: 'active',
-      subscriptionStatus: 'active',
-      isJudgeDemo: true,
-      passkeyToken: `pk_judge_pro_${Date.now().toString(36)}`,
-      syncMode: navigator.onLine && isFirebaseConfigured() ? 'online' : 'offline',
-      updatedAt: new Date().toISOString(),
-    };
-  }
-  if (email === JUDGE_DEMO_ACCOUNTS.free.email && password === JUDGE_DEMO_ACCOUNTS.free.password) {
-    return {
-      uid: JUDGE_DEMO_ACCOUNTS.free.uid,
-      email: JUDGE_DEMO_ACCOUNTS.free.email,
-      displayName: JUDGE_DEMO_ACCOUNTS.free.displayName,
-      plan: 'free',
-      status: 'active',
-      subscriptionStatus: 'none',
-      isJudgeDemo: true,
-      passkeyToken: `pk_judge_free_${Date.now().toString(36)}`,
-      syncMode: navigator.onLine && isFirebaseConfigured() ? 'online' : 'offline',
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
   const services = getFirebaseServices();
-  if (!services || !navigator.onLine) {
-    if (!email.includes('@') || password.length < 6) {
-      throw new Error('Enter a valid email and at least 6 characters.');
-    }
-    const uid = `local-${btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
-    return {
-      uid,
-      email,
-      displayName: email.split('@')[0],
-      plan: 'free',
-      status: 'active',
-      subscriptionStatus: 'none',
-      passkeyToken: `pk_${uid}`,
-      syncMode: 'offline',
-      updatedAt: new Date().toISOString(),
-    };
+  if (!services) {
+    throw new Error('Firebase configuration is missing.');
   }
-
-  let cred;
-  if (isSignUp) {
-    try {
-      cred = await createUserWithEmailAndPassword(services.auth, email, password);
-    } catch (err: any) {
-      if (err?.code === 'auth/email-already-in-use') {
-        cred = await signInWithEmailAndPassword(services.auth, email, password);
-      } else {
-        throw err;
-      }
-    }
-  } else {
-    cred = await signInWithEmailAndPassword(services.auth, email, password);
+  const email = emailInput.trim().toLowerCase();
+  const cred = await signInWithEmailAndPassword(services.auth, email, password);
+  if (!cred.user.emailVerified) {
+    await sendEmailVerification(cred.user);
+    throw new Error('EMAIL_NOT_VERIFIED');
   }
-
   const displayName = cred.user.displayName || email.split('@')[0];
   return syncUserDocInFirestore(
     services.db,
@@ -321,6 +310,7 @@ export async function signInWithEmailPassword(
     email,
     displayName,
     cred.user.photoURL || '',
+    true,
     'free'
   );
 }

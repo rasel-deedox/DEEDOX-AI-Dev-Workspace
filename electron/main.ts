@@ -23,6 +23,7 @@ import {
   syncAitmplCatalog,
   installMarketplaceItemToWorkspace
 } from './services/aitmplScraper';
+import { runSystemBrowserGoogleOAuth } from './auth/googleOAuth';
 
 // Running process map: projectId -> ChildProcess
 const runningProcesses = new Map<string, { process: ChildProcess; detectedUrl?: string }>();
@@ -3101,126 +3102,9 @@ ${newsContext.slice(0, 4500)}`;
     }
   });
 
-  // Electron-Safe Google OAuth Loopback Bridge
-  ipcMain.handle('auth:google-oauth', async (_, config: { apiKey: string; authDomain: string; projectId: string; appId: string }) => {
-    return new Promise((resolve) => {
-      let authWin: BrowserWindow | null = null;
-      let settled = false;
-
-      const finish = (result: any) => {
-        if (settled) return;
-        settled = true;
-        try { server.close(); } catch {}
-        try { if (authWin && !authWin.isDestroyed()) authWin.close(); } catch {}
-        resolve(result);
-      };
-
-      const server = http.createServer((req, res) => {
-        if (req.method === 'GET' && req.url?.startsWith('/oauth')) {
-          const safeCfg = JSON.stringify(config);
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(`<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>Sign in with Google - DEEDOX</title>
-  <style>
-    body { margin: 0; background: #050505; color: #EDEDED; font-family: Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; }
-    .card { border: 1px solid rgba(255,255,255,0.1); background: #0B0B0F; padding: 28px; border-radius: 16px; text-align: center; width: 340px; }
-    button { margin-top: 16px; width: 100%; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: #fff; color: #050505; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .err { color: #f87171; font-size: 12px; margin-top: 12px; }
-  </style>
-  <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.0.0/firebase-auth-compat.js"></script>
-</head>
-<body>
-  <div class="card">
-    <div style="font-size:15px;font-weight:700;">DEEDOX Google Sign-In</div>
-    <div id="status" style="font-size:12px;color:#8A8F98;margin-top:6px;">Opening Google authentication...</div>
-    <button id="btn" onclick="startAuth()">Continue with Google</button>
-    <div id="err" class="err"></div>
-  </div>
-  <script>
-    firebase.initializeApp(${safeCfg});
-    async function startAuth() {
-      document.getElementById('err').textContent = '';
-      document.getElementById('status').textContent = 'Waiting for Google sign-in...';
-      try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        const result = await firebase.auth().signInWithPopup(provider);
-        const cred = firebase.auth.GoogleAuthProvider.credentialFromResult(result);
-        const idToken = cred ? cred.idToken : null;
-        await fetch('/callback', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            success: true,
-            idToken: idToken,
-            uid: result.user.uid,
-            email: result.user.email,
-            displayName: result.user.displayName,
-            photoURL: result.user.photoURL
-          })
-        });
-      } catch (e) {
-        document.getElementById('err').textContent = e && e.message ? e.message : 'Sign-in failed';
-        document.getElementById('status').textContent = 'Click below to retry';
-      }
-    }
-    setTimeout(startAuth, 250);
-  </script>
-</body>
-</html>`);
-          return;
-        }
-
-        if (req.method === 'POST' && req.url === '/callback') {
-          let raw = '';
-          req.on('data', (chunk) => { raw += chunk; });
-          req.on('end', () => {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end('{"ok":true}');
-            try {
-              finish(JSON.parse(raw));
-            } catch {
-              finish({ success: false, error: 'Invalid OAuth callback payload' });
-            }
-          });
-          return;
-        }
-
-        res.writeHead(404);
-        res.end();
-      });
-
-      server.listen(0, '127.0.0.1', () => {
-        const addr = server.address();
-        const port = typeof addr === 'object' && addr ? addr.port : 0;
-        if (!port) {
-          finish({ success: false, error: 'Failed to bind OAuth loopback port' });
-          return;
-        }
-
-        authWin = new BrowserWindow({
-          width: 480,
-          height: 620,
-          parent: mainWindow || undefined,
-          autoHideMenuBar: true,
-          backgroundColor: '#050505',
-          webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-          },
-        });
-        authWin.webContents.setUserAgent(
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-        );
-        authWin.on('closed', () => {
-          finish({ success: false, error: 'Sign-in window closed' });
-        });
-        authWin.loadURL(`http://localhost:${port}/oauth`);
-      });
-    });
+  // System Browser Loopback Google OAuth (prompt=select_account)
+  ipcMain.handle('auth:google-oauth', async (_, payload: { clientId: string }) => {
+    return runSystemBrowserGoogleOAuth(payload.clientId, mainWindow);
   });
 }
 

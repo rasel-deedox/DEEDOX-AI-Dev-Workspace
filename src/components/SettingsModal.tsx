@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { 
-  X, Settings, Key, Eye, EyeOff, Check, 
-  GitBranch, Sparkles, 
+import {
+  X, Settings, Key, Eye, EyeOff, Check,
+  GitBranch, Sparkles,
   RefreshCw, CheckCircle2, AlertCircle, HardDrive, Folder, Gift,
   Monitor, Globe, Minus, Square, Crown
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import type { AppSettings } from '../types';
 import { useMonetization } from '../contexts/MonetizationContext';
 import { ByokVaultSection } from './ByokVaultSection';
 import { signOutAccount } from '../services/firebaseAuthService';
+import { GoogleIcon } from './GoogleIcon';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -137,21 +138,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className={`w-full max-w-lg rounded-3xl p-6 shadow-2xl border relative max-h-[92vh] overflow-y-auto transition-colors ${
-        isLight
-          ? 'bg-white/95 border-zinc-200 text-zinc-900 shadow-zinc-300/50'
-          : 'bg-[#0D0D0E] border-white/10 text-[#EDEDED] shadow-black/80'
-      }`}>
-        {/* Header - Gray // Black Theme */}
-        <div className={`flex items-center justify-between pb-4 border-b shrink-0 ${
-          isLight ? 'border-zinc-200' : 'border-white/10'
+      <div className={`w-full max-w-lg rounded-3xl p-6 shadow-2xl border relative max-h-[92vh] overflow-y-auto transition-colors ${isLight
+        ? 'bg-white/95 border-zinc-200 text-zinc-900 shadow-zinc-300/50'
+        : 'bg-[#0D0D0E] border-white/10 text-[#EDEDED] shadow-black/80'
         }`}>
+        {/* Header - Gray // Black Theme */}
+        <div className={`flex items-center justify-between pb-4 border-b shrink-0 ${isLight ? 'border-zinc-200' : 'border-white/10'
+          }`}>
           <div className="flex items-center space-x-2.5">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm ${
-              isLight 
-                ? 'bg-zinc-100 text-zinc-800 border border-zinc-200' 
-                : 'bg-white/[0.08] text-white border border-white/[0.1]'
-            }`}>
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm ${isLight
+              ? 'bg-zinc-100 text-zinc-800 border border-zinc-200'
+              : 'bg-white/[0.08] text-white border border-white/[0.1]'
+              }`}>
               <Settings className="w-4 h-4" />
             </div>
             <div>
@@ -161,9 +159,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className={`p-1.5 rounded-xl transition-colors ${
-              isLight ? 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100' : 'text-[#8A8F98] hover:text-white hover:bg-white/10'
-            }`}
+            className={`p-1.5 rounded-xl transition-colors ${isLight ? 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100' : 'text-[#8A8F98] hover:text-white hover:bg-white/10'
+              }`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -172,9 +169,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Settings Form */}
         <form onSubmit={handleSave} className="mt-5 space-y-4">
           {/* Section: Page Visibility & Navigation Modules */}
-          <div className={`p-4 rounded-2xl border space-y-3.5 ${
-            isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
-          }`}>
+          <div className={`p-4 rounded-2xl border space-y-3.5 ${isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
+            }`}>
             <span className={`text-xs font-semibold block ${isLight ? 'text-zinc-900' : 'text-white'}`}>
               Navigation &amp; Module Toggles
             </span>
@@ -182,9 +178,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* PC Apps View Toggle */}
             <div className="flex items-center justify-between">
               <div className="flex items-start space-x-2.5 pr-2">
-                <div className={`p-1.5 rounded-lg mt-0.5 ${
-                  isLight ? 'bg-zinc-200 text-zinc-800' : 'bg-white/[0.08] text-white border border-white/[0.1]'
-                }`}>
+                <div className={`p-1.5 rounded-lg mt-0.5 ${isLight ? 'bg-zinc-200 text-zinc-800' : 'bg-white/[0.08] text-white border border-white/[0.1]'
+                  }`}>
                   <Monitor className="w-4 h-4" />
                 </div>
                 <div>
@@ -197,30 +192,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input 
-                  type="checkbox" 
-                  checked={enablePcApps} 
+                <input
+                  type="checkbox"
+                  checked={enablePcApps}
                   onChange={(e) => {
                     const val = e.target.checked;
                     setEnablePcApps(val);
                     onSaveSettings({ enablePcApps: val });
-                  }} 
-                  className="sr-only peer" 
+                  }}
+                  className="sr-only peer"
                 />
-                <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                  isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/15 peer-checked:bg-white'
-                }`}></div>
+                <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/15 peer-checked:bg-white'
+                  }`}></div>
               </label>
             </div>
 
             {/* Web Apps & Cloud Services Toggle */}
-            <div className={`flex items-center justify-between pt-2.5 border-t ${
-              isLight ? 'border-zinc-200' : 'border-white/[0.06]'
-            }`}>
+            <div className={`flex items-center justify-between pt-2.5 border-t ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'
+              }`}>
               <div className="flex items-start space-x-2.5 pr-2">
-                <div className={`p-1.5 rounded-lg mt-0.5 ${
-                  isLight ? 'bg-zinc-200 text-zinc-800' : 'bg-white/[0.08] text-white border border-white/[0.1]'
-                }`}>
+                <div className={`p-1.5 rounded-lg mt-0.5 ${isLight ? 'bg-zinc-200 text-zinc-800' : 'bg-white/[0.08] text-white border border-white/[0.1]'
+                  }`}>
                   <Globe className="w-4 h-4" />
                 </div>
                 <div>
@@ -233,27 +225,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input 
-                  type="checkbox" 
-                  checked={enableWebApps} 
+                <input
+                  type="checkbox"
+                  checked={enableWebApps}
                   onChange={(e) => {
                     const val = e.target.checked;
                     setEnableWebApps(val);
                     onSaveSettings({ enableWebApps: val });
-                  }} 
-                  className="sr-only peer" 
+                  }}
+                  className="sr-only peer"
                 />
-                <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                  isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/15 peer-checked:bg-white'
-                }`}></div>
+                <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/15 peer-checked:bg-white'
+                  }`}></div>
               </label>
             </div>
           </div>
 
           {/* Section: OpenRouter AI Key & 100% Free Models */}
-          <div className={`p-4 rounded-2xl border space-y-3 ${
-            isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
-          }`}>
+          <div className={`p-4 rounded-2xl border space-y-3 ${isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
+            }`}>
             <div className="flex items-center justify-between">
               <span className={`text-xs font-semibold flex items-center space-x-1.5 ${isLight ? 'text-zinc-900' : 'text-white'}`}>
                 <Sparkles className="w-3.5 h-3.5 text-zinc-300" />
@@ -270,11 +260,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             {/* Free Mode Callout */}
-            <div className={`p-2.5 rounded-xl border flex items-center justify-between ${
-              isLight
-                ? 'bg-zinc-100 border-zinc-300'
-                : 'bg-white/[0.04] border-white/10'
-            }`}>
+            <div className={`p-2.5 rounded-xl border flex items-center justify-between ${isLight
+              ? 'bg-zinc-100 border-zinc-300'
+              : 'bg-white/[0.04] border-white/10'
+              }`}>
               <div className="flex items-center space-x-2">
                 <Gift className={`w-4 h-4 shrink-0 ${isLight ? 'text-zinc-800' : 'text-white'}`} />
                 <div>
@@ -300,11 +289,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   setOpenRouterKey(e.target.value);
                   setTestResult(null);
                 }}
-                className={`w-full pl-9 pr-10 py-2 text-xs rounded-xl font-mono border outline-none transition-colors ${
-                  isLight
-                    ? 'bg-white border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500'
-                    : 'bg-[#0D0D0E] border-white/10 text-slate-200 placeholder:text-zinc-600 focus:border-white/30'
-                }`}
+                className={`w-full pl-9 pr-10 py-2 text-xs rounded-xl font-mono border outline-none transition-colors ${isLight
+                  ? 'bg-white border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500'
+                  : 'bg-[#0D0D0E] border-white/10 text-slate-200 placeholder:text-zinc-600 focus:border-white/30'
+                  }`}
               />
               <button
                 type="button"
@@ -321,11 +309,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="button"
                 onClick={handleTestKey}
                 disabled={isTestingKey || !openRouterKey}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-40 border ${
-                  isLight
-                    ? 'bg-zinc-200/80 hover:bg-zinc-300 text-zinc-800 border-zinc-300'
-                    : 'bg-white/[0.08] hover:bg-white/[0.12] text-white border-white/[0.1]'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all disabled:opacity-40 border ${isLight
+                  ? 'bg-zinc-200/80 hover:bg-zinc-300 text-zinc-800 border-zinc-300'
+                  : 'bg-white/[0.08] hover:bg-white/[0.12] text-white border-white/[0.1]'
+                  }`}
               >
                 <RefreshCw className={`w-3 h-3 ${isTestingKey ? 'animate-spin text-white' : ''}`} />
                 <span>{isTestingKey ? 'Testing Connection...' : 'Test API Key'}</span>
@@ -350,11 +337,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <select
                 value={openRouterModel}
                 onChange={(e) => setOpenRouterModel(e.target.value)}
-                className={`w-full px-3 py-1.5 text-xs rounded-xl border outline-none ${
-                  isLight
-                    ? 'bg-white border-zinc-300 text-zinc-900 focus:border-zinc-500'
-                    : 'bg-[#0D0D0E] border-white/10 text-slate-200 focus:border-white/30'
-                }`}
+                className={`w-full px-3 py-1.5 text-xs rounded-xl border outline-none ${isLight
+                  ? 'bg-white border-zinc-300 text-zinc-900 focus:border-zinc-500'
+                  : 'bg-[#0D0D0E] border-white/10 text-slate-200 focus:border-white/30'
+                  }`}
               >
                 <optgroup label="100% Free OpenRouter Models ($0 Cost)">
                   <option value="openrouter/free">[FREE] ⚡ openrouter/free (Universal $0 Free AI Router - Recommended)</option>
@@ -374,9 +360,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Section: Default Repository Download Location */}
-          <div className={`p-4 rounded-2xl border space-y-2 ${
-            isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
-          }`}>
+          <div className={`p-4 rounded-2xl border space-y-2 ${isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
+            }`}>
             <div className="flex items-center justify-between">
               <span className={`text-xs font-semibold flex items-center space-x-1.5 ${isLight ? 'text-zinc-900' : 'text-white'}`}>
                 <HardDrive className="w-3.5 h-3.5 text-[#8A8F98]" />
@@ -393,21 +378,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={defaultCloneLocation}
                   onChange={(e) => setDefaultCloneLocation(e.target.value)}
                   placeholder="e.g. C:\Workspace or D:\Projects"
-                  className={`w-full pl-9 pr-3 py-2 text-xs rounded-xl font-mono border outline-none ${
-                    isLight
-                      ? 'bg-white border-zinc-300 text-zinc-900'
-                      : 'bg-[#0D0D0E] border-white/10 text-slate-200'
-                  }`}
+                  className={`w-full pl-9 pr-3 py-2 text-xs rounded-xl font-mono border outline-none ${isLight
+                    ? 'bg-white border-zinc-300 text-zinc-900'
+                    : 'bg-[#0D0D0E] border-white/10 text-slate-200'
+                    }`}
                 />
               </div>
               <button
                 type="button"
                 onClick={handleBrowseCloneLocation}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 border transition-all ${
-                  isLight
-                    ? 'bg-zinc-200 hover:bg-zinc-300 text-zinc-800 border-zinc-300'
-                    : 'bg-white/[0.08] hover:bg-white/[0.12] text-white border-white/[0.1]'
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 border transition-all ${isLight
+                  ? 'bg-zinc-200 hover:bg-zinc-300 text-zinc-800 border-zinc-300'
+                  : 'bg-white/[0.08] hover:bg-white/[0.12] text-white border-white/[0.1]'
+                  }`}
               >
                 Browse...
               </button>
@@ -418,17 +401,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Section: GitHub Personal Access Token */}
-          <div className={`p-4 rounded-2xl border space-y-2 ${
-            isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
-          }`}>
+          <div className={`p-4 rounded-2xl border space-y-2 ${isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
+            }`}>
             <div className="flex items-center justify-between">
               <span className={`text-xs font-semibold flex items-center space-x-1.5 ${isLight ? 'text-zinc-900' : 'text-white'}`}>
                 <GitBranch className="w-3.5 h-3.5 text-[#8A8F98]" />
                 <span>GitHub Personal Access Token</span>
               </span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                isLight ? 'bg-zinc-200 text-zinc-800' : 'bg-white/[0.08] text-[#C8C8CC] border border-white/[0.1]'
-              }`}>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${isLight ? 'bg-zinc-200 text-zinc-800' : 'bg-white/[0.08] text-[#C8C8CC] border border-white/[0.1]'
+                }`}>
                 Active
               </span>
             </div>
@@ -437,11 +418,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               type="text"
               value={githubToken}
               onChange={(e) => setGithubToken(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-xl font-mono border outline-none ${
-                isLight
-                  ? 'bg-white border-zinc-300 text-zinc-900'
-                  : 'bg-[#0D0D0E] border-white/10 text-slate-200'
-              }`}
+              className={`w-full px-3 py-2 text-xs rounded-xl font-mono border outline-none ${isLight
+                ? 'bg-white border-zinc-300 text-zinc-900'
+                : 'bg-[#0D0D0E] border-white/10 text-slate-200'
+                }`}
             />
             <p className={`text-[10px] ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>
               Rate limit: 5,000 requests/hr for GitHub Trending Explorer and repository cloning.
@@ -449,9 +429,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Section: Persistent Storage & Preferences */}
-          <div className={`p-4 rounded-2xl border space-y-3 ${
-            isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
-          }`}>
+          <div className={`p-4 rounded-2xl border space-y-3 ${isLight ? 'bg-zinc-50/80 border-zinc-200' : 'bg-[#141418] border-white/[0.08]'
+            }`}>
             {/* Auto Open URL toggle */}
             <div className="flex items-center justify-between">
               <div>
@@ -475,13 +454,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTheme('nova-dark')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    theme !== 'soft-light'
-                      ? 'bg-white text-zinc-950 font-bold border-white shadow-sm'
-                      : isLight
+                  className={`p-2.5 rounded-xl border text-left transition-all ${theme !== 'soft-light'
+                    ? 'bg-white text-zinc-950 font-bold border-white shadow-sm'
+                    : isLight
                       ? 'bg-white border-zinc-300 text-zinc-600 hover:text-zinc-900'
                       : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-zinc-900" />
@@ -495,13 +473,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTheme('soft-light')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    theme === 'soft-light'
-                      ? 'bg-zinc-900 text-white font-bold border-zinc-900 shadow-sm'
-                      : isLight
+                  className={`p-2.5 rounded-xl border text-left transition-all ${theme === 'soft-light'
+                    ? 'bg-zinc-900 text-white font-bold border-zinc-900 shadow-sm'
+                    : isLight
                       ? 'bg-white border-zinc-300 text-zinc-600 hover:text-zinc-900'
                       : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-white" />
@@ -526,15 +503,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     setWindowControlsStyle('macos');
                     onSaveSettings({ windowControlsStyle: 'macos' });
                   }}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    windowControlsStyle !== 'windows'
-                      ? isLight 
-                        ? 'bg-zinc-900 text-white font-bold border-zinc-900 shadow-sm'
-                        : 'bg-white text-zinc-950 font-bold border-white shadow-sm'
-                      : isLight
+                  className={`p-2.5 rounded-xl border text-left transition-all ${windowControlsStyle !== 'windows'
+                    ? isLight
+                      ? 'bg-zinc-900 text-white font-bold border-zinc-900 shadow-sm'
+                      : 'bg-white text-zinc-950 font-bold border-white shadow-sm'
+                    : isLight
                       ? 'bg-white border-zinc-300 text-zinc-600 hover:text-zinc-900'
                       : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-1.5 mb-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
@@ -553,15 +529,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     setWindowControlsStyle('windows');
                     onSaveSettings({ windowControlsStyle: 'windows' });
                   }}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    windowControlsStyle === 'windows'
-                      ? isLight 
-                        ? 'bg-zinc-900 text-white font-bold border-zinc-900 shadow-sm'
-                        : 'bg-white text-zinc-950 font-bold border-white shadow-sm'
-                      : isLight
+                  className={`p-2.5 rounded-xl border text-left transition-all ${windowControlsStyle === 'windows'
+                    ? isLight
+                      ? 'bg-zinc-900 text-white font-bold border-zinc-900 shadow-sm'
+                      : 'bg-white text-zinc-950 font-bold border-white shadow-sm'
+                    : isLight
                       ? 'bg-white border-zinc-300 text-zinc-600 hover:text-zinc-900'
                       : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-2 mb-1">
                     <Minus className="w-3 h-3" />
@@ -607,9 +582,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={enableContextMenu} onChange={(e) => setEnableContextMenu(e.target.checked)} className="sr-only peer" />
-                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
-                  }`}></div>
+                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
+                    }`}></div>
                 </label>
               </div>
 
@@ -621,9 +595,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={enableMultiSelect} onChange={(e) => setEnableMultiSelect(e.target.checked)} className="sr-only peer" />
-                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
-                  }`}></div>
+                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
+                    }`}></div>
                 </label>
               </div>
             </div>
@@ -632,13 +605,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className={`pt-3 border-t space-y-2.5 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
               <div className="flex items-center justify-between">
                 <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Account &amp; Subscription</span>
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
-                  simulatedTier === 'team' || simulatedTier === 'pro'
-                    ? 'bg-[#70E000]/15 border-[#70E000]/35 text-[#70E000]'
-                    : isLight
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${simulatedTier === 'team' || simulatedTier === 'pro'
+                  ? 'bg-[#70E000]/15 border-[#70E000]/35 text-[#70E000]'
+                  : isLight
                     ? 'bg-zinc-900 text-white border-zinc-900'
                     : 'bg-white text-zinc-950 border-white'
-                }`}>
+                  }`}>
                   {simulatedTier === 'team' ? 'TEAM ACTIVE' : simulatedTier === 'pro' ? 'PRO ACTIVE' : 'FREE PLAN'}
                 </span>
               </div>
@@ -657,13 +629,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <button
                         type="button"
                         onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
-                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold ${
-                          isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
-                        }`}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold ${isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+                          }`}
                       >
                         Upgrade to Pro
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await signOutAccount();
+                        setAuthUser(null);
+                        openAuthModal();
+                      }}
+                      className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium ${
+                        isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#EDEDED] hover:bg-white/10'
+                      }`}
+                    >
+                      Switch Account
+                    </button>
                     <button
                       type="button"
                       onClick={async () => {
@@ -674,7 +658,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         isLight ? 'border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'border-white/10 text-[#A0A0A5] hover:text-white'
                       }`}
                     >
-                      Sign Out
+                      Log Out
                     </button>
                   </div>
                 </div>
@@ -687,11 +671,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => openAuthModal()}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 ${
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-2 ${
                       isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
                     }`}
                   >
-                    Sign In with Gmail
+                    <GoogleIcon size={14} />
+                    <span>Sign In with Google</span>
                   </button>
                 </div>
               )}
@@ -704,9 +689,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <Crown className="w-3.5 h-3.5 text-[#F5A623]" />
                   <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>MVP &amp; Subscription Demo Controller</span>
                 </div>
-                <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded border ${
-                  isLight ? 'bg-zinc-100 text-zinc-600 border-zinc-200' : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
-                }`}>
+                <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded border ${isLight ? 'bg-zinc-100 text-zinc-600 border-zinc-200' : 'bg-white/[0.06] text-[#A0A0A5] border-white/[0.08]'
+                  }`}>
                   Default OFF
                 </span>
               </div>
@@ -719,9 +703,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={isMonetizationEnabled} onChange={(e) => setMonetizationEnabled(e.target.checked)} className="sr-only peer" />
-                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
-                  }`}></div>
+                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
+                    }`}></div>
                 </label>
               </div>
 
@@ -733,9 +716,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" checked={isDemoAdsEnabled} onChange={(e) => setDemoAdsEnabled(e.target.checked)} className="sr-only peer" />
-                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                    isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
-                  }`}></div>
+                  <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
+                    }`}></div>
                 </label>
               </div>
 
@@ -744,15 +726,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setSimulatedTier('free')}
-                  className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${
-                    simulatedTier === 'free'
-                      ? isLight
-                        ? 'border-zinc-900 bg-zinc-100 font-bold text-zinc-900'
-                        : 'border-white/40 bg-[#1C1C22] font-bold text-white'
-                      : isLight
+                  className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${simulatedTier === 'free'
+                    ? isLight
+                      ? 'border-zinc-900 bg-zinc-100 font-bold text-zinc-900'
+                      : 'border-white/40 bg-[#1C1C22] font-bold text-white'
+                    : isLight
                       ? 'border-zinc-200 bg-zinc-50 text-zinc-600'
                       : 'border-white/10 bg-white/[0.03] text-[#8A8F98]'
-                  }`}
+                    }`}
                 >
                   <div>Free Tier (Ad-Supported)</div>
                   <div className="text-[10px] font-normal opacity-75">15 free items + demo ads</div>
@@ -760,15 +741,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setSimulatedTier('pro')}
-                  className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${
-                    simulatedTier === 'pro' || simulatedTier === 'team'
-                      ? isLight
-                        ? 'border-zinc-900 bg-zinc-900 font-bold text-white'
-                        : 'border-white bg-white font-bold text-zinc-950'
-                      : isLight
+                  className={`px-3 py-2 rounded-xl border text-left text-xs transition-all ${simulatedTier === 'pro' || simulatedTier === 'team'
+                    ? isLight
+                      ? 'border-zinc-900 bg-zinc-900 font-bold text-white'
+                      : 'border-white bg-white font-bold text-zinc-950'
+                    : isLight
                       ? 'border-zinc-200 bg-zinc-50 text-zinc-600'
                       : 'border-white/10 bg-white/[0.03] text-[#8A8F98]'
-                  }`}
+                    }`}
                 >
                   <div>Pro Tier ($12/mo, Ad-Free)</div>
                   <div className="text-[10px] font-normal opacity-75">Full catalog + zero ads</div>
@@ -776,9 +756,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Reset Project Run Counter (0/5) */}
-              <div className={`flex items-center justify-between p-2.5 rounded-xl border ${
-                isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'
-              }`}>
+              <div className={`flex items-center justify-between p-2.5 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'
+                }`}>
                 <div>
                   <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Project Run Counter ({projectRunCount}/{maxFreeRuns})</div>
                   <div className={`text-[10px] ${isLight ? 'text-zinc-500' : 'text-[#8A8F98]'}`}>Reset Free Tier project launch counter for live demos</div>
@@ -786,20 +765,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={resetProjectRuns}
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
-                    isLight
-                      ? 'bg-white border-zinc-300 text-zinc-800 hover:bg-zinc-100'
-                      : 'bg-white/[0.06] border-white/10 text-white hover:bg-white/10'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${isLight
+                    ? 'bg-white border-zinc-300 text-zinc-800 hover:bg-zinc-100'
+                    : 'bg-white/[0.06] border-white/10 text-white hover:bg-white/10'
+                    }`}
                 >
                   Reset Run Counter (0/{maxFreeRuns})
                 </button>
               </div>
 
               {/* Custom Sponsor Ad & Image Editor */}
-              <div className={`mt-2 p-3 rounded-xl border space-y-2.5 ${
-                isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'
-              }`}>
+              <div className={`mt-2 p-3 rounded-xl border space-y-2.5 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E0E11] border-white/[0.07]'
+                }`}>
                 <div className="flex items-center justify-between">
                   <div>
                     <div className={`text-xs font-semibold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Custom Sponsor Ad &amp; Image</div>
@@ -812,9 +789,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) => setCustomAd({ enabled: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${
-                      isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
-                    }`}></div>
+                    <div className={`w-9 h-5 rounded-full peer peer-focus:outline-none peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-zinc-950 after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-300 peer-checked:after:bg-zinc-950 after:border-transparent after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${isLight ? 'bg-zinc-200 peer-checked:bg-zinc-900' : 'bg-white/10 peer-checked:bg-white'
+                      }`}></div>
                   </label>
                 </div>
 
@@ -824,27 +800,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={customAd?.brand || ''}
                     onChange={(e) => setCustomAd({ brand: e.target.value })}
                     placeholder="Brand Name (e.g. DEEDOX Studio)"
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
-                      isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
-                    }`}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                      }`}
                   />
                   <input
                     type="text"
                     value={customAd?.headline || ''}
                     onChange={(e) => setCustomAd({ headline: e.target.value })}
                     placeholder="Ad Headline"
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
-                      isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
-                    }`}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                      }`}
                   />
                   <input
                     type="text"
                     value={customAd?.url || ''}
                     onChange={(e) => setCustomAd({ url: e.target.value })}
                     placeholder="Target URL (https://...)"
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
-                      isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
-                    }`}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs outline-none ${isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                      }`}
                   />
                   <div className="flex items-center gap-1.5">
                     <input
@@ -852,9 +825,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={customAd?.imageUrl || ''}
                       onChange={(e) => setCustomAd({ imageUrl: e.target.value })}
                       placeholder="Image URL (website or online image)"
-                      className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
-                        isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
-                      }`}
+                      className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border text-xs outline-none ${isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                        }`}
                     />
                     <button
                       type="button"
@@ -870,9 +842,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           }
                         }
                       }}
-                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold shrink-0 ${
-                        isLight ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'bg-[#1C1C1F] border-white/10 text-[#EDEDED] hover:bg-[#26262C]'
-                      }`}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold shrink-0 ${isLight ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-100' : 'bg-[#1C1C1F] border-white/10 text-[#EDEDED] hover:bg-[#26262C]'
+                        }`}
                     >
                       Browse
                     </button>
@@ -883,41 +854,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={customAd?.body || ''}
                   onChange={(e) => setCustomAd({ body: e.target.value })}
                   placeholder="Short description text..."
-                  className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
-                    isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
-                  }`}
+                  className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-[#141416] border-white/10 text-white'
+                    }`}
                 />
               </div>
             </div>
 
-            <div className={`pt-2 border-t flex items-center space-x-2 text-[10px] ${
-              isLight ? 'border-zinc-200 text-zinc-500' : 'border-white/[0.06] text-[#8A8F98]'
-            }`}>
+            <div className={`pt-2 border-t flex items-center space-x-2 text-[10px] ${isLight ? 'border-zinc-200 text-zinc-500' : 'border-white/[0.06] text-[#8A8F98]'
+              }`}>
               <HardDrive className="w-3.5 h-3.5 text-[#8A8F98] shrink-0" />
               <span>Storage: Persistent JSON at <code className={`font-mono ${isLight ? 'text-zinc-700 bg-zinc-100 px-1 rounded' : 'text-slate-300'}`}>userData/devworkspace_store.json</code></span>
             </div>
           </div>
 
           {/* Footer buttons - Pure Gray // Black Theme */}
-          <div className={`flex items-center justify-end space-x-2.5 pt-3 border-t ${
-            isLight ? 'border-zinc-200' : 'border-white/10'
-          }`}>
+          <div className={`flex items-center justify-end space-x-2.5 pt-3 border-t ${isLight ? 'border-zinc-200' : 'border-white/10'
+            }`}>
             <button
               type="button"
               onClick={onClose}
-              className={`px-4 py-2 text-xs font-medium rounded-xl transition-all ${
-                isLight ? 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100' : 'text-[#8A8F98] hover:text-white hover:bg-white/5'
-              }`}
+              className={`px-4 py-2 text-xs font-medium rounded-xl transition-all ${isLight ? 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100' : 'text-[#8A8F98] hover:text-white hover:bg-white/5'
+                }`}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className={`flex items-center space-x-1.5 px-5 py-2 rounded-xl text-xs font-bold shadow-md transition-all ${
-                isLight
-                  ? 'bg-zinc-900 hover:bg-black text-white'
-                  : 'bg-white hover:bg-zinc-200 text-zinc-950'
-              }`}
+              className={`flex items-center space-x-1.5 px-5 py-2 rounded-xl text-xs font-bold shadow-md transition-all ${isLight
+                ? 'bg-zinc-900 hover:bg-black text-white'
+                : 'bg-white hover:bg-zinc-200 text-zinc-950'
+                }`}
             >
               {savedSuccess ? (
                 <>

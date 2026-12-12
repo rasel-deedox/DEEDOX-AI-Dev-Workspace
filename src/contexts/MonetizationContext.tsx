@@ -308,7 +308,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     (target: Omit<CheckoutTarget, 'isOpen'>) => {
       if (!state.authUser) {
         setPendingCheckoutTarget(target);
-        setAuthPromptReason('Sign in with your Gmail account to activate Pro and link your subscription.');
+        setAuthPromptReason('Sign in with your Gmail account to purchase and activate Pro.');
         setIsAuthModalOpen(true);
         return;
       }

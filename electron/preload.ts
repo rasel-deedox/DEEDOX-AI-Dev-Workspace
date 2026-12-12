@@ -182,9 +182,9 @@ const electronAPI = {
   vaultTestProvider: (payload: { provider: string; apiKey?: string; model: string; baseUrl?: string }) =>
     ipcRenderer.invoke('vault:test-provider', payload),
 
-  // Electron-Safe Google OAuth
-  googleOAuthLogin: (config: { apiKey: string; authDomain: string; projectId: string; appId: string }) =>
-    ipcRenderer.invoke('auth:google-oauth', config),
+  // System Browser Loopback Google OAuth
+  googleOAuthLogin: (payload: { clientId: string }) =>
+    ipcRenderer.invoke('auth:google-oauth', payload),
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);
