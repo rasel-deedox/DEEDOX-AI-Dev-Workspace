@@ -185,6 +185,16 @@ const electronAPI = {
   // System Browser Loopback Google OAuth
   googleOAuthLogin: (payload: { clientId: string }) =>
     ipcRenderer.invoke('auth:google-oauth', payload),
+
+  // Terminal-Powered AI Agent Runtime Tools
+  runAgentCommand: (payload: { command: string; cwd: string; confirmedDestructive?: boolean }) =>
+    ipcRenderer.invoke('agent:run-terminal-command', payload),
+  readAgentProjectFiles: (payload: { cwd: string; relativePaths?: string[] }) =>
+    ipcRenderer.invoke('agent:read-project-files', payload),
+  applyAgentPatch: (payload: { cwd: string; patches: Array<{ filePath: string; content: string }> }) =>
+    ipcRenderer.invoke('agent:apply-patch', payload),
+  rollbackAgentPatch: (payload: { snapshotId: string }) =>
+    ipcRenderer.invoke('agent:rollback-patch', payload),
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);

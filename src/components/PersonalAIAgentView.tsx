@@ -270,6 +270,102 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
     });
   };
 
+  const [agentTerminalStatus, setAgentTerminalStatus] = useState<{
+    detectedError: { projectId: string; projectName: string; cwd: string; snippet: string } | null;
+    lastCommandOutput: { command: string; exitCode: number; output: string; blockedDestructive?: boolean; cwd: string } | null;
+    lastSnapshotId: string | null;
+    isRunningTool: boolean;
+  }>({
+    detectedError: null,
+    lastCommandOutput: null,
+    lastSnapshotId: null,
+    isRunningTool: false,
+  });
+
+  // Capability 1: Live Terminal Output & Error Stream Watcher
+  useEffect(() => {
+    let latestErr: { projectId: string; projectName: string; cwd: string; snippet: string } | null = null;
+    for (const p of projects) {
+      const pLogs = logs[p.id] || [];
+      const recent = pLogs.slice(-15);
+      const errLines = recent.filter(
+        (l) =>
+          l.type === 'stderr' ||
+          /Error:|ERR!|SyntaxError|TypeError|Cannot find module|EADDRINUSE|exited with code [1-9]/i.test(l.text)
+      );
+      if (errLines.length > 0) {
+        latestErr = {
+          projectId: p.id,
+          projectName: p.name,
+          cwd: p.path,
+          snippet: errLines.slice(-4).map((l) => l.text).join('\n').slice(-600),
+        };
+        break;
+      }
+    }
+    setAgentTerminalStatus((prev) => ({ ...prev, detectedError: latestErr }));
+  }, [logs, projects]);
+
+  const executeAgentShellCommand = async (command: string, cwd?: string, confirmedDestructive = false) => {
+    const targetCwd = cwd || projects[0]?.path || '';
+    if (!window.electronAPI?.runAgentCommand) {
+      onRunCommand?.(command, targetCwd);
+      return;
+    }
+    setAgentTerminalStatus((prev) => ({ ...prev, isRunningTool: true }));
+    try {
+      const res = await window.electronAPI.runAgentCommand({
+        command,
+        cwd: targetCwd,
+        confirmedDestructive,
+      });
+      setAgentTerminalStatus((prev) => ({
+        ...prev,
+        isRunningTool: false,
+        lastCommandOutput: {
+          command,
+          exitCode: res.exitCode,
+          output: (res.stdout || res.stderr || '').slice(-1200) || `Exited with code ${res.exitCode}`,
+          blockedDestructive: res.blockedDestructive,
+          cwd: targetCwd,
+        },
+      }));
+    } catch (err: any) {
+      setAgentTerminalStatus((prev) => ({
+        ...prev,
+        isRunningTool: false,
+        lastCommandOutput: {
+          command,
+          exitCode: 1,
+          output: err?.message || 'Failed to execute command.',
+          cwd: targetCwd,
+        },
+      }));
+    }
+  };
+
+  const handleAutoDiagnoseError = async () => {
+    const err = agentTerminalStatus.detectedError;
+    if (!err) return;
+    let projectFilesSummary = '';
+    if (window.electronAPI?.readAgentProjectFiles && err.cwd) {
+      try {
+        const files = await window.electronAPI.readAgentProjectFiles({
+          cwd: err.cwd,
+          relativePaths: ['package.json', 'tsconfig.json'],
+        });
+        const entries = Object.entries(files || {});
+        if (entries.length > 0) {
+          projectFilesSummary = entries
+            .map(([name, body]) => `File ${name}:\n${body.slice(0, 1200)}`)
+            .join('\n\n');
+        }
+      } catch {}
+    }
+    const prompt = `Auto-Diagnose Terminal Error in project "${err.projectName}" (${err.cwd}):\n\`\`\`\n${err.snippet}\n\`\`\`\n${projectFilesSummary ? `\nProject Context:\n${projectFilesSummary}` : ''}\nProvide the root cause and an exact [ACTION:RUN_COMMAND:...] fix command or patch.`;
+    await handleSendMessage(prompt);
+  };
+
   // Assemble real-time system context
   const buildSystemContext = (): string => {
     if (!config.permissions.masterAccess) {
@@ -1048,10 +1144,10 @@ Instructions:
                             )}
                             {msg.suggestedAction.type === 'run_command' && msg.suggestedAction.command && (
                               <button
-                                onClick={() => onRunCommand?.(msg.suggestedAction!.command!)}
+                                onClick={() => void executeAgentShellCommand(msg.suggestedAction!.command!, projects[0]?.path)}
                                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#1C1C20] hover:bg-[#25252B] text-[#EDEDED] border border-white/10 text-xs font-medium transition-all"
                               >
-                                <Zap className="w-3 h-3 text-[#F5A623]" />
+                                <Zap className="w-3 h-3 text-[#70E000]" />
                                 <span>{msg.suggestedAction.label}</span>
                               </button>
                             )}
@@ -1142,6 +1238,90 @@ Instructions:
               <div className={`p-3 border-t ${
                 isLight ? 'border-black/[0.08] bg-white' : 'border-white/[0.08] bg-[#141416]'
               } shrink-0`}>
+                {/* Terminal-Powered AI Agent Status & Self-Heal Bar */}
+                {(agentTerminalStatus.detectedError || agentTerminalStatus.lastCommandOutput || agentTerminalStatus.lastSnapshotId) && (
+                  <div className={`mb-2 p-2 rounded-xl border text-[11px] space-y-1.5 ${
+                    isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-800' : 'bg-[#0A0A0F] border-white/[0.08] text-[#EDEDED]'
+                  }`}>
+                    {agentTerminalStatus.detectedError && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-amber-400 font-mono">
+                          Terminal Error in {agentTerminalStatus.detectedError.projectName}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleAutoDiagnoseError()}
+                            className="px-2 py-0.5 rounded-md bg-[#70E000] text-[#030305] font-bold text-[10px] hover:brightness-110"
+                          >
+                            Auto-Diagnose &amp; Fix
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void executeAgentShellCommand('npx tsc --noEmit', agentTerminalStatus.detectedError?.cwd)}
+                            className="px-2 py-0.5 rounded-md border border-white/10 text-[10px] hover:bg-white/10"
+                          >
+                            Verify Build
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {agentTerminalStatus.lastCommandOutput && (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                          <span className="truncate text-[#8A8F98]">
+                            $ {agentTerminalStatus.lastCommandOutput.command} (exit {agentTerminalStatus.lastCommandOutput.exitCode})
+                          </span>
+                          {agentTerminalStatus.lastCommandOutput.blockedDestructive ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void executeAgentShellCommand(
+                                  agentTerminalStatus.lastCommandOutput!.command,
+                                  agentTerminalStatus.lastCommandOutput!.cwd,
+                                  true
+                                )
+                              }
+                              className="px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-300 font-bold"
+                            >
+                              Confirm Destructive Run
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setAgentTerminalStatus((prev) => ({ ...prev, lastCommandOutput: null }))}
+                              className="text-[#8A8F98] hover:text-white"
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                        </div>
+                        <pre className="max-h-20 overflow-y-auto text-[10px] font-mono text-[#A0A0A5] bg-black/40 p-1.5 rounded">
+                          {agentTerminalStatus.lastCommandOutput.output}
+                        </pre>
+                      </div>
+                    )}
+                    {agentTerminalStatus.lastSnapshotId && (
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="text-[#70E000]">Patch snapshot saved</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!agentTerminalStatus.lastSnapshotId) return;
+                            await window.electronAPI?.rollbackAgentPatch?.({
+                              snapshotId: agentTerminalStatus.lastSnapshotId,
+                            });
+                            setAgentTerminalStatus((prev) => ({ ...prev, lastSnapshotId: null }));
+                          }}
+                          className="underline text-[#EDEDED]"
+                        >
+                          1-Click Rollback
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Quick Prompts */}
                 <div className="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-2">
                   {quickPrompts.map((qp, idx) => {

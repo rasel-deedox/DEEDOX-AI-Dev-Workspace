@@ -385,6 +385,24 @@ export interface ElectronAPI {
     accessToken?: string;
     error?: string;
   }>;
+
+  // Terminal-Powered AI Agent Runtime Tools
+  runAgentCommand?: (payload: { command: string; cwd: string; confirmedDestructive?: boolean }) => Promise<{
+    success: boolean;
+    exitCode: number;
+    stdout: string;
+    stderr: string;
+    durationMs: number;
+    blockedDestructive?: boolean;
+  }>;
+  readAgentProjectFiles?: (payload: { cwd: string; relativePaths?: string[] }) => Promise<Record<string, string>>;
+  applyAgentPatch?: (payload: { cwd: string; patches: Array<{ filePath: string; content: string }> }) => Promise<{
+    success: boolean;
+    snapshotId: string;
+    modifiedFiles: string[];
+    error?: string;
+  }>;
+  rollbackAgentPatch?: (payload: { snapshotId: string }) => Promise<{ success: boolean; restoredCount: number }>;
 }
 
 export interface MarketplaceItem {

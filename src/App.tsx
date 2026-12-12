@@ -20,6 +20,7 @@ import { AuthAccountModal } from './components/AuthAccountModal';
 import { DemoCheckoutModal } from './components/DemoCheckoutModal';
 import { FreeRunLimitModal } from './components/FreeRunLimitModal';
 import { MonetizationProvider, useMonetization } from './contexts/MonetizationContext';
+import { WorkspaceErrorBoundary } from './components/WorkspaceErrorBoundary';
 import { signOutAccount } from './services/firebaseAuthService';
 import { FolderPlus } from 'lucide-react';
 import type { 
@@ -1654,23 +1655,25 @@ export const App: React.FC = () => {
                 currentTheme={currentTheme}
               />
             ) : activeView === 'ai-agent' ? (
-              <PersonalAIAgentView
-                projects={projects}
-                runtimes={runtimes}
-                logs={logs}
-                miniApps={miniApps}
-                settings={settings}
-                onSaveSettings={(newSettings) => {
-                  const updated = { ...settings, ...newSettings };
-                  setSettings(updated);
-                  window.electronAPI?.saveSettings(newSettings);
-                }}
-                onRunProject={handleRunProject}
-                onStopProject={handleStopProject}
-                onRunCommand={handleRunShellCommand}
-                onOpenProjectTab={(p) => openProjectBrowserTab(p.id)}
-                currentTheme={currentTheme}
-              />
+              <WorkspaceErrorBoundary moduleName="AI Agent & Roundtable">
+                <PersonalAIAgentView
+                  projects={projects}
+                  runtimes={runtimes}
+                  logs={logs}
+                  miniApps={miniApps}
+                  settings={settings}
+                  onSaveSettings={(newSettings) => {
+                    const updated = { ...settings, ...newSettings };
+                    setSettings(updated);
+                    window.electronAPI?.saveSettings(newSettings);
+                  }}
+                  onRunProject={handleRunProject}
+                  onStopProject={handleStopProject}
+                  onRunCommand={handleRunShellCommand}
+                  onOpenProjectTab={(p) => openProjectBrowserTab(p.id)}
+                  currentTheme={currentTheme}
+                />
+              </WorkspaceErrorBoundary>
             ) : activeView === 'trending' ? (
               <GitHubTrendingView
                 onCloneAndAdd={handleCloneAndAddRepo}
@@ -1683,23 +1686,25 @@ export const App: React.FC = () => {
                 currentTheme={currentTheme}
               />
             ) : activeView === 'marketplace' ? (
-              <MarketplaceView
-                projects={projects}
-                currentTheme={currentTheme}
-                onRegisterAgent={(agent: PersonalAIAgentConfig) => {
-                  setSettings((prev) => {
-                    const existing = prev.customAgents || [];
-                    const filtered = existing.filter((a) => a.id !== agent.id);
-                    const updatedCustomAgents = [...filtered, agent];
-                    const updated = { ...prev, customAgents: updatedCustomAgents };
-                    try {
-                      localStorage.setItem('devworkspace_settings', JSON.stringify(updated));
-                    } catch (_) {}
-                    window.electronAPI?.saveSettings({ customAgents: updatedCustomAgents });
-                    return updated;
-                  });
-                }}
-              />
+              <WorkspaceErrorBoundary moduleName="Marketplace">
+                <MarketplaceView
+                  projects={projects}
+                  currentTheme={currentTheme}
+                  onRegisterAgent={(agent: PersonalAIAgentConfig) => {
+                    setSettings((prev) => {
+                      const existing = prev.customAgents || [];
+                      const filtered = existing.filter((a) => a.id !== agent.id);
+                      const updatedCustomAgents = [...filtered, agent];
+                      const updated = { ...prev, customAgents: updatedCustomAgents };
+                      try {
+                        localStorage.setItem('devworkspace_settings', JSON.stringify(updated));
+                      } catch (_) {}
+                      window.electronAPI?.saveSettings({ customAgents: updatedCustomAgents });
+                      return updated;
+                    });
+                  }}
+                />
+              </WorkspaceErrorBoundary>
             ) : (
               <AppDrawer
                 projects={filteredProjects}
@@ -1738,27 +1743,29 @@ export const App: React.FC = () => {
             )
           ) : (
             /* Browser or Project Webview Tab (with persistent logins/session) */
-            <BrowserTabManager
-              tab={activeTab}
-              project={activeTabProject}
-              runtime={activeTabProject ? runtimes[activeTabProject.id] : undefined}
-              logs={activeTabProject ? logs[activeTabProject.id] || [] : []}
-              currentTheme={currentTheme}
-              onDiagnoseAI={(errorLog) => {
-                if (activeTabProject) handleDiagnoseError(activeTabProject.id, errorLog);
-              }}
-              onRestartProject={() => {
-                if (activeTabProject) handleRestartProject(activeTabProject.id);
-              }}
-              onStopProject={() => {
-                if (activeTabProject) handleStopProject(activeTabProject.id);
-              }}
-              onStartProject={() => {
-                if (activeTabProject) handleRunProject(activeTabProject);
-              }}
-              onDetachTab={() => handleDetachTab(activeTab)}
-              onToggleSplitView={handleToggleSplitView}
-            />
+            <WorkspaceErrorBoundary moduleName="Terminal & Live Preview">
+              <BrowserTabManager
+                tab={activeTab}
+                project={activeTabProject}
+                runtime={activeTabProject ? runtimes[activeTabProject.id] : undefined}
+                logs={activeTabProject ? logs[activeTabProject.id] || [] : []}
+                currentTheme={currentTheme}
+                onDiagnoseAI={(errorLog) => {
+                  if (activeTabProject) handleDiagnoseError(activeTabProject.id, errorLog);
+                }}
+                onRestartProject={() => {
+                  if (activeTabProject) handleRestartProject(activeTabProject.id);
+                }}
+                onStopProject={() => {
+                  if (activeTabProject) handleStopProject(activeTabProject.id);
+                }}
+                onStartProject={() => {
+                  if (activeTabProject) handleRunProject(activeTabProject);
+                }}
+                onDetachTab={() => handleDetachTab(activeTab)}
+                onToggleSplitView={handleToggleSplitView}
+              />
+            </WorkspaceErrorBoundary>
           )}
         </main>
       </div>

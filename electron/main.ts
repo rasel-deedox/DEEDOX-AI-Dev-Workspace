@@ -24,6 +24,13 @@ import {
   installMarketplaceItemToWorkspace
 } from './services/aitmplScraper';
 import { runSystemBrowserGoogleOAuth } from './auth/googleOAuth';
+import { callUnifiedAIWithFailover } from './services/unifiedAiRouter';
+import {
+  applyAgentProjectPatches,
+  readAgentProjectContextFiles,
+  rollbackAgentProjectPatches,
+  runAgentTerminalCommand,
+} from './services/agentRuntimeTools';
 
 // Running process map: projectId -> ChildProcess
 const runningProcesses = new Map<string, { process: ChildProcess; detectedUrl?: string }>();
@@ -2320,16 +2327,12 @@ elseif ($Mode -eq "list" -and $ListFile -and (Test-Path -LiteralPath $ListFile))
   // AI Error Analysis via OpenRouter API
   ipcMain.handle('analyze-error-ai', async (_, { errorLog, projectContext }: { errorLog: string; projectContext: { name: string; framework?: string; command: string } }) => {
     const store = readStore();
+    const vault = readVaultData();
     const apiKey = store.settings?.openRouterApiKey;
     let model = store.settings?.openRouterModel || 'openrouter/free';
 
-    // If free models mode is enabled and model is not free, default to openrouter/free
     if (store.settings?.useFreeModelsOnly && !model.endsWith(':free') && !model.includes('free') && !model.includes('auto')) {
       model = 'openrouter/free';
-    }
-
-    if (!apiKey) {
-      return generateHeuristicSolution(errorLog, projectContext, 'Using built-in diagnostic engine. To use cloud AI, enter an OpenRouter API key (supports 100% Free models).');
     }
 
     try {
@@ -2353,50 +2356,40 @@ Respond ONLY in valid JSON with this exact structure:
   "confidence": 98
 }`;
 
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://github.com/DevWorkspace',
-          'X-Title': 'DevWorkspace AI Diagnostics',
-        },
-        body: JSON.stringify({
-          model: model,
-          messages: [
-            { role: 'system', content: 'You are an expert debugger that returns only valid JSON responses.' },
-            { role: 'user', content: prompt },
-          ],
-          temperature: 0.2,
-          max_tokens: 1200,
-        }),
+      const unifiedRes = await callUnifiedAIWithFailover({
+        vault,
+        legacyOpenRouterKey: apiKey,
+        legacyOpenRouterModel: model,
+        messages: [
+          { role: 'system', content: 'You are an expert debugger that returns only valid JSON responses.' },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.2,
+        maxTokens: 1200,
       });
 
-      if (!response.ok) {
-        const errBody = await response.text();
-        console.warn('OpenRouter API returned error:', response.status, errBody);
-        return generateHeuristicSolution(errorLog, projectContext, `OpenRouter API Error (${response.status}) - Falling back to local diagnostic.`);
+      if (unifiedRes?.content) {
+        const jsonMatch = unifiedRes.content.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          return {
+            errorSummary: parsed.errorSummary || 'Build or runtime failure detected',
+            rootCause: parsed.rootCause || 'Dependency or configuration mismatch',
+            solution: parsed.solution || 'Follow the suggested command below to fix.',
+            suggestedCommand: parsed.suggestedCommand || '',
+            confidence: parsed.confidence || 95,
+            modelUsed: `${unifiedRes.providerUsed}/${unifiedRes.modelUsed}`,
+          };
+        }
       }
 
-      const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || '';
-
-      const jsonMatch = content.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        return {
-          errorSummary: parsed.errorSummary || 'Build or runtime failure detected',
-          rootCause: parsed.rootCause || 'Dependency or configuration mismatch',
-          solution: parsed.solution || 'Follow the suggested command below to fix.',
-          suggestedCommand: parsed.suggestedCommand || '',
-          confidence: parsed.confidence || 95,
-          modelUsed: model,
-        };
-      }
-
-      return generateHeuristicSolution(errorLog, projectContext);
+      return generateHeuristicSolution(
+        errorLog,
+        projectContext,
+        'Using built-in diagnostic engine. Configure a BYOK provider in Settings or start local Ollama for cloud/local LLM diagnostics.'
+      );
     } catch (err: any) {
-      console.error('Error invoking OpenRouter API:', err);
+      console.error('Error invoking unified AI diagnostics:', err);
       return generateHeuristicSolution(errorLog, projectContext, err.message);
     }
   });
@@ -2462,35 +2455,25 @@ Instructions:
 [ACTION:RUN_PROJECT:projectId] or [ACTION:STOP_PROJECT:projectId] or [ACTION:RUN_COMMAND:shell command]
 5. Format all code blocks and lists with clean markdown.`;
 
-    if (apiKey) {
-      try {
-        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-            'HTTP-Referer': 'https://github.com/DevWorkspace',
-            'X-Title': 'DevWorkspace Personal AI Agent',
-          },
-          body: JSON.stringify({
-            model: targetModel,
-            messages: [
-              { role: 'system', content: systemPrompt },
-              ...messages.slice(-10),
-            ],
-            temperature: 0.3,
-            max_tokens: 1500,
-          }),
-        });
+    const vault = readVaultData();
+    try {
+      const unifiedRes = await callUnifiedAIWithFailover({
+        vault,
+        legacyOpenRouterKey: apiKey,
+        legacyOpenRouterModel: targetModel,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...messages.slice(-10),
+        ],
+        temperature: 0.3,
+        maxTokens: 1500,
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          const content = data.choices?.[0]?.message?.content || data.choices?.[0]?.message?.reasoning || data.choices?.[0]?.text || 'I have analyzed your workspace context. All systems are operational.';
-          return parseAgentReply(content);
-        }
-      } catch (err) {
-        console.warn('OpenRouter API call failed in agent chat:', err);
+      if (unifiedRes?.content) {
+        return parseAgentReply(unifiedRes.content);
       }
+    } catch (err) {
+      console.warn('Unified AI router failed in agent chat:', err);
     }
 
     // Smart heuristic fallback with direct SQLite query support
@@ -3105,6 +3088,23 @@ ${newsContext.slice(0, 4500)}`;
   // System Browser Loopback Google OAuth (prompt=select_account)
   ipcMain.handle('auth:google-oauth', async (_, payload: { clientId: string }) => {
     return runSystemBrowserGoogleOAuth(payload.clientId, mainWindow);
+  });
+
+  // Terminal-Powered AI Agent Runtime Tools
+  ipcMain.handle('agent:run-terminal-command', async (_, payload: { command: string; cwd: string; confirmedDestructive?: boolean }) => {
+    return runAgentTerminalCommand(payload.command, payload.cwd, Boolean(payload.confirmedDestructive));
+  });
+
+  ipcMain.handle('agent:read-project-files', async (_, payload: { cwd: string; relativePaths?: string[] }) => {
+    return readAgentProjectContextFiles(payload.cwd, payload.relativePaths);
+  });
+
+  ipcMain.handle('agent:apply-patch', async (_, payload: { cwd: string; patches: Array<{ filePath: string; content: string }> }) => {
+    return applyAgentProjectPatches(payload.cwd, payload.patches || []);
+  });
+
+  ipcMain.handle('agent:rollback-patch', async (_, payload: { snapshotId: string }) => {
+    return rollbackAgentProjectPatches(payload.snapshotId);
   });
 }
 
