@@ -21,6 +21,8 @@ import {
   signInWithEmailPassword,
   checkEmailVerifiedAndSync,
   resendVerificationEmail,
+  sendBrandedOtpEmail,
+  verifyBrandedOtpCode,
   signOutAccount,
 } from '../services/firebaseAuthService';
 
@@ -41,11 +43,13 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
   } = useMonetization();
 
   const [step, setStep] = useState<'welcome' | 'auth'>('auth');
-  const [authTab, setAuthTab] = useState<'google' | 'email'>('google');
+  const [authTab, setAuthTab] = useState<'google' | 'otp' | 'email'>('google');
   const [emailMode, setEmailMode] = useState<'signup' | 'signin'>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [otpEmailSentTo, setOtpEmailSentTo] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
   const [verifyPendingEmail, setVerifyPendingEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +162,55 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
       setInfoMsg('Verification email resent. Check your inbox or spam folder.');
     } catch (err: any) {
       setError(err?.message || 'Failed to resend verification email');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail.includes('@')) {
+      setError('Enter a valid Gmail or email address.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await sendBrandedOtpEmail(trimmedEmail);
+      setOtpEmailSentTo(trimmedEmail);
+      setOtpCode('');
+      setInfoMsg(
+        res.delivered
+          ? `6-digit verification code sent to ${trimmedEmail}.`
+          : 'Verification code generated (configure SMTP/Resend on Control Plane for inbox delivery).'
+      );
+    } catch (err: any) {
+      setError(err?.message || 'Failed to send verification code.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpEmailSentTo) return;
+    setError(null);
+    setInfoMsg(null);
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setError('Enter the 6-digit numeric code from your email.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const profile = await verifyBrandedOtpCode(otpEmailSentTo, otpCode.trim());
+      setAuthUser(profile);
+      setOtpEmailSentTo(null);
+      setOtpCode('');
+      closeAuthModal();
+    } catch (err: any) {
+      setError(err?.message || 'OTP verification failed.');
     } finally {
       setLoading(false);
     }
@@ -324,28 +377,39 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
             )}
 
             {/* Auth Option Switcher */}
-            <div className={`grid grid-cols-2 p-1 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
+            <div className={`grid grid-cols-3 p-1 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
               <button
                 type="button"
-                onClick={() => { setAuthTab('google'); setError(null); }}
+                onClick={() => { setAuthTab('google'); setError(null); setInfoMsg(null); }}
                 className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   authTab === 'google'
                     ? isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
                     : 'text-[#8A8F98]'
                 }`}
               >
-                Google (Gmail)
+                Google
               </button>
               <button
                 type="button"
-                onClick={() => { setAuthTab('email'); setError(null); }}
+                onClick={() => { setAuthTab('otp'); setError(null); setInfoMsg(null); }}
+                className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  authTab === 'otp'
+                    ? isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+                    : 'text-[#8A8F98]'
+                }`}
+              >
+                Email OTP
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthTab('email'); setError(null); setInfoMsg(null); }}
                 className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   authTab === 'email'
                     ? isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
                     : 'text-[#8A8F98]'
                 }`}
               >
-                Email &amp; Password
+                Password
               </button>
             </div>
 
@@ -368,6 +432,79 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
                   Opens your system browser with Google Account Chooser to pick or switch Gmail accounts.
                 </p>
               </div>
+            ) : authTab === 'otp' ? (
+              otpEmailSentTo ? (
+                <form onSubmit={handleVerifyOtp} className="space-y-3">
+                  <div className={`p-3 rounded-xl border text-[11px] ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-600' : 'bg-[#0A0A0F] border-white/[0.08] text-[#8A8F98]'}`}>
+                    Enter the 6-digit code sent to <span className="font-mono text-[#70E000]">{otpEmailSentTo}</span>.
+                  </div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    className={`w-full py-2.5 px-3 rounded-xl border text-center font-mono text-lg tracking-[0.4em] outline-none ${
+                      isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-[#0A0A0F] border-[#70E000]/50 text-[#70E000]'
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className={`w-full py-2 rounded-xl text-xs font-bold transition-all ${
+                      isLight ? 'bg-zinc-900 text-white hover:bg-zinc-800' : 'bg-[#70E000] text-[#030305] hover:brightness-110'
+                    }`}
+                  >
+                    {loading ? 'Verifying Code...' : 'Verify & Sign In'}
+                  </button>
+                  <div className="flex justify-between text-[11px] text-[#8A8F98]">
+                    <button
+                      type="button"
+                      onClick={(e) => { void handleSendOtp(e as unknown as React.FormEvent); }}
+                      className="hover:underline"
+                    >
+                      Resend Code
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setOtpEmailSentTo(null); setOtpCode(''); setInfoMsg(null); }}
+                      className="hover:underline"
+                    >
+                      Change Email
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleSendOtp} className="space-y-2.5">
+                  <div className="relative">
+                    <Mail className="w-3.5 h-3.5 text-[#8A8F98] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your Gmail address"
+                      className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs outline-none ${
+                        isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-[#0A0A0F] border-white/[0.08] text-white'
+                      }`}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className={`w-full py-2 rounded-xl text-xs font-bold transition-all ${
+                      isLight ? 'bg-zinc-900 text-white hover:bg-zinc-800' : 'bg-[#70E000] text-[#030305] hover:brightness-110'
+                    }`}
+                  >
+                    {loading ? 'Sending Code...' : 'Send Verification Code'}
+                  </button>
+                  <p className="text-[11px] text-center text-[#8A8F98]">
+                    We will email a 6-digit DEEDOX verification code to your inbox.
+                  </p>
+                </form>
+              )
             ) : verifyPendingEmail ? (
               <div className={`p-4 rounded-xl border space-y-3 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
                 <div className="text-xs font-bold">Verify Your Email</div>

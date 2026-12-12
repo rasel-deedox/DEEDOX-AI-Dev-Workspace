@@ -24,6 +24,109 @@ export const GOOGLE_WEB_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ||
   '272069557271-9lkgmanhk2g0psf0c5ujrqedemc1d0q4.apps.googleusercontent.com';
 
+export const CONTROL_PLANE_URL =
+  import.meta.env.VITE_CONTROL_PLANE_URL ||
+  'https://deedox-control-plane.vercel.app';
+
+export async function triggerWelcomeEmail(
+  uid: string,
+  email: string,
+  displayName: string
+): Promise<void> {
+  try {
+    await fetch(`${CONTROL_PLANE_URL}/api/v1/auth/send-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'welcome',
+        uid,
+        email,
+        displayName,
+      }),
+    });
+  } catch {
+    // Non-blocking welcome email dispatch
+  }
+}
+
+export async function sendBrandedOtpEmail(
+  emailInput: string,
+  displayName?: string
+): Promise<{ delivered: boolean; transport: string; setupNote?: string }> {
+  const email = emailInput.trim().toLowerCase();
+  const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/auth/send-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: 'otp',
+      email,
+      displayName: displayName || email.split('@')[0],
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || 'Failed to send verification code.');
+  }
+  return {
+    delivered: Boolean(data.delivered),
+    transport: String(data.transport || 'unknown'),
+    setupNote: data.setupNote,
+  };
+}
+
+export async function verifyBrandedOtpCode(
+  emailInput: string,
+  otpCode: string,
+  displayName?: string
+): Promise<AuthUserProfile> {
+  const email = emailInput.trim().toLowerCase();
+  const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email,
+      otpCode: otpCode.trim(),
+      displayName: displayName || email.split('@')[0],
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data?.verified) {
+    throw new Error(data?.error || 'Invalid or expired verification code.');
+  }
+
+  const resolvedUid = String(data.uid || `otp_${email.replace(/[^a-z0-9]/g, '_')}`);
+  const resolvedName = String(data.displayName || email.split('@')[0] || 'Builder');
+  const services = getFirebaseServices();
+  if (services && navigator.onLine) {
+    try {
+      return await syncUserDocInFirestore(
+        services.db,
+        resolvedUid,
+        email,
+        resolvedName,
+        '',
+        true,
+        'free'
+      );
+    } catch {
+      // Fallback to verified OTP profile if Firestore rules require Firebase Auth UID
+    }
+  }
+
+  return {
+    uid: resolvedUid,
+    email,
+    displayName: resolvedName,
+    photoURL: '',
+    plan: 'free',
+    status: 'active',
+    subscriptionStatus: 'none',
+    passkeyToken: `pk_${resolvedUid.slice(0, 8)}_${Date.now().toString(36)}`,
+    syncMode: 'online',
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
@@ -99,7 +202,7 @@ async function syncUserDocInFirestore(
     updatedAt: now,
   };
 
-  await setDoc(ref, {
+    await setDoc(ref, {
     uid: newProfile.uid,
     email: newProfile.email,
     displayName: newProfile.displayName,
@@ -114,6 +217,7 @@ async function syncUserDocInFirestore(
     updatedAt: now,
     source: 'desktop-app',
   });
+  void triggerWelcomeEmail(newProfile.uid, newProfile.email, newProfile.displayName);
   return newProfile;
 }
 
