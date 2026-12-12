@@ -29,6 +29,7 @@ export interface GlobalFlagsSync {
   monetizationEnforcement?: boolean;
   contextualAdsEnabled?: boolean;
   maintenanceMode?: boolean;
+  defaultAiModel?: string;
 }
 
 let appInst: FirebaseApp | null = null;

@@ -5,6 +5,7 @@ import { AdminGuard } from '@/components/AdminGuard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useToast } from '@/components/ToastProvider';
 import type { ApiKeyEntry, FailoverLogEntry, AiProviderId } from '@/lib/types';
+import { syncGlobalFlagsToFirestore } from '@/lib/firebaseClient';
 import {
   Plus,
   ArrowUp,
@@ -15,10 +16,23 @@ import {
   Power,
   Cloud,
   FlaskConical,
+  Terminal,
+  Sparkles,
 } from 'lucide-react';
 
+const DEFAULT_FREE_MODELS = [
+  'openrouter/free',
+  'openrouter/auto',
+  'deepseek/deepseek-r1:free',
+  'deepseek/deepseek-chat-v3-0324:free',
+  'qwen/qwen3-235b-a22b:free',
+  'google/gemma-3-27b-it:free',
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'mistralai/mistral-small-3.1-24b-instruct:free',
+];
+
 const PROVIDER_DEFAULTS: Record<AiProviderId, string> = {
-  openrouter: 'deepseek/deepseek-r1',
+  openrouter: 'openrouter/free',
   groq: 'llama-3.3-70b-versatile',
   gemini: 'gemini-2.0-flash',
   deepseek: 'deepseek-chat',
@@ -66,6 +80,99 @@ export default function ApiGatewayPage() {
   const [baseUrl, setBaseUrl] = useState('');
   const [defaultModel, setDefaultModel] = useState(PROVIDER_DEFAULTS.openrouter);
   const [priority, setPriority] = useState(1);
+  const [freeModels, setFreeModels] = useState<string[]>(DEFAULT_FREE_MODELS);
+  const [loadingFreeModels, setLoadingFreeModels] = useState(false);
+  const [testPrompt, setTestPrompt] = useState('Reply with: DEEDOX Software AI Online');
+  const [testRunning, setTestRunning] = useState(false);
+  const [testOutput, setTestOutput] = useState<{
+    ok: boolean;
+    reply?: string;
+    provider?: string;
+    model?: string;
+    hops?: number;
+    latencyMs: number;
+    error?: string;
+  } | null>(null);
+
+  const loadLiveFreeModels = useCallback(async () => {
+    setLoadingFreeModels(true);
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/models');
+      if (res.ok) {
+        const json = await res.json();
+        const ids: string[] = Array.isArray(json?.data)
+          ? json.data
+              .map((m: any) => String(m?.id || ''))
+              .filter((id: string) => id.endsWith(':free') || id === 'openrouter/free' || id === 'openrouter/auto')
+          : [];
+        const merged = Array.from(new Set(['openrouter/free', 'openrouter/auto', ...ids, ...DEFAULT_FREE_MODELS]));
+        setFreeModels(merged);
+        showToast(`Loaded ${merged.length} live Free Models from OpenRouter`);
+      }
+    } catch {
+      showToast('Using cached free models list', 'error');
+    } finally {
+      setLoadingFreeModels(false);
+    }
+  }, [showToast]);
+
+  const handleUpdateCfModel = async (id: string, nextModel: string) => {
+    const res = await fetch('/api/admin/cloudflare-gateway', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'keys', action: 'update_model', id, model: nextModel }),
+    });
+    await syncGlobalFlagsToFirestore({ defaultAiModel: nextModel } as any);
+    if (res.ok) {
+      await loadData();
+      showToast(`Model updated to ${nextModel} & synced to software`);
+    } else {
+      showToast('Failed to update edge model', 'error');
+    }
+  };
+
+  const handleRunLiveSoftwareTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!testPrompt.trim()) return;
+    setTestRunning(true);
+    setTestOutput(null);
+    const start = Date.now();
+    try {
+      const res = await fetch('/api/v1/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: testPrompt.trim() }],
+        }),
+      });
+      const data = await res.json();
+      const latencyMs = Date.now() - start;
+      if (res.ok) {
+        setTestOutput({
+          ok: true,
+          reply: data.reply,
+          provider: data.provider,
+          model: data.model,
+          hops: data.fallbackAttempts ?? 0,
+          latencyMs,
+        });
+      } else {
+        setTestOutput({
+          ok: false,
+          error: data.error || `HTTP ${res.status}`,
+          latencyMs,
+        });
+      }
+    } catch (err: any) {
+      setTestOutput({
+        ok: false,
+        error: err?.message || 'Network error',
+        latencyMs: Date.now() - start,
+      });
+    } finally {
+      setTestRunning(false);
+    }
+  };
 
   const loadData = useCallback(async () => {
     const [localRes, cfRes] = await Promise.all([
@@ -291,7 +398,18 @@ export default function ApiGatewayPage() {
                 <Cloud className="w-4 h-4 text-[#70E000]" />
                 <span className="text-xs font-bold text-white">Cloudflare Workers KV Edge Pool (DEEDOX_KV)</span>
               </div>
-              <span className="text-[11px] font-mono text-[#70E000]">{cfKeys.length} edge keys</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={loadingFreeModels}
+                  onClick={() => void loadLiveFreeModels()}
+                  className="px-2.5 py-1 rounded-lg border border-white/[0.08] bg-[#030305] text-[10px] font-mono text-[#EDEDED] hover:border-[#70E000]/40 inline-flex items-center gap-1"
+                >
+                  <Sparkles className="w-3 h-3 text-[#70E000]" />
+                  <span>{loadingFreeModels ? 'Fetching...' : `Sync All Free Models (${freeModels.length})`}</span>
+                </button>
+                <span className="text-[11px] font-mono text-[#70E000]">{cfKeys.length} edge keys</span>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -322,7 +440,26 @@ export default function ApiGatewayPage() {
                           <div className="text-[10px] text-[#8A8F98]">{item.label}</div>
                         </td>
                         <td className="px-4 py-3 font-mono text-[#8A8F98]">{item.apiKey}</td>
-                        <td className="px-4 py-3 font-mono text-[#EDEDED]">{item.model}</td>
+                        <td className="px-4 py-3">
+                          {item.provider === 'openrouter' ? (
+                            <select
+                              value={freeModels.includes(item.model) ? item.model : item.model}
+                              onChange={(e) => void handleUpdateCfModel(item.id, e.target.value)}
+                              className="max-w-[220px] px-2 py-1 rounded-lg bg-[#030305] border border-white/[0.10] text-[11px] font-mono text-[#EDEDED] outline-none focus:border-[#70E000]/50"
+                            >
+                              {!freeModels.includes(item.model) && (
+                                <option value={item.model}>{item.model}</option>
+                              )}
+                              {freeModels.map((m) => (
+                                <option key={m} value={m}>
+                                  {m === 'openrouter/free' ? 'openrouter/free (All Free Auto)' : m}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="font-mono text-[#EDEDED]">{item.model}</span>
+                          )}
+                        </td>
                         <td className="px-4 py-3">
                           <StatusBadge status={item.status} />
                         </td>
@@ -466,6 +603,55 @@ export default function ApiGatewayPage() {
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Live Software AI Test Console */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-[#70E000]" />
+              <span className="text-xs font-bold text-white">Live Software AI Test Console (/api/v1/ai/chat)</span>
+            </div>
+            <span className="text-[10px] font-mono text-[#8A8F98]">End-to-End Desktop &amp; Website Verification</span>
+          </div>
+          <form onSubmit={handleRunLiveSoftwareTest} className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={testPrompt}
+              onChange={(e) => setTestPrompt(e.target.value)}
+              placeholder="Enter test prompt to verify live AI + failover..."
+              className="flex-1 min-w-[240px] px-3 py-2 rounded-xl bg-[#030305] border border-white/[0.08] text-xs text-white outline-none"
+            />
+            <button
+              type="submit"
+              disabled={testRunning}
+              className="px-4 py-2 rounded-xl bg-[#70E000] text-[#030305] text-xs font-bold hover:brightness-110 disabled:opacity-50"
+            >
+              {testRunning ? 'Testing Live AI...' : 'Run Live Test'}
+            </button>
+          </form>
+          {testOutput && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs font-mono space-y-1.5 ${
+                testOutput.ok
+                  ? 'bg-[#030305] border-[#70E000]/30 text-[#EDEDED]'
+                  : 'bg-red-500/10 border-red-500/30 text-red-300'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                <span className={testOutput.ok ? 'text-[#70E000] font-bold' : 'text-red-400 font-bold'}>
+                  {testOutput.ok ? '200 OK' : 'FAILED'}
+                </span>
+                {testOutput.provider && <span>Key: {testOutput.provider}</span>}
+                {testOutput.model && <span>Model: {testOutput.model}</span>}
+                {typeof testOutput.hops === 'number' && <span>Failover Hops: {testOutput.hops}</span>}
+                <span>Latency: {testOutput.latencyMs}ms</span>
+              </div>
+              <div className="text-xs text-white whitespace-pre-wrap">
+                {testOutput.ok ? testOutput.reply : testOutput.error}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Failover Logs (Edge + Local) */}

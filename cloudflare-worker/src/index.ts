@@ -197,6 +197,15 @@ export default {
           return jsonResponse({ success: true }, 200, corsHeaders);
         }
 
+        if (action === 'update_model') {
+          const target = pool.find((k) => k.id === body.id);
+          if (target && body.model) {
+            target.model = String(body.model).trim();
+            await saveKeysPool(env.DEEDOX_KV, pool);
+          }
+          return jsonResponse({ success: true }, 200, corsHeaders);
+        }
+
         if (action === 'delete') {
           const filtered = pool.filter((k) => k.id !== body.id);
           await saveKeysPool(env.DEEDOX_KV, filtered);

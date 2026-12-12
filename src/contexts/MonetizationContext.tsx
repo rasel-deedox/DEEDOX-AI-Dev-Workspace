@@ -206,6 +206,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (typeof flags.demoFeaturesEnabled === 'boolean') {
           setDemoFeaturesEnabled(flags.demoFeaturesEnabled);
         }
+        if (typeof flags.defaultAiModel === 'string' && flags.defaultAiModel.trim()) {
+          (window as any).electronAPI?.saveSettings?.({ openRouterModel: flags.defaultAiModel.trim() }).catch(() => {});
+        }
         setState((prev) => ({
           ...prev,
           isMonetizationEnabled:
