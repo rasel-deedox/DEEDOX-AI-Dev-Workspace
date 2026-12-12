@@ -276,10 +276,11 @@ export async function createOrderRecord(order: {
   planPurchased: string;
   amount: string;
   paymentMethod: string;
+  status?: 'COMPLETED' | 'PENDING_APPROVAL';
 }): Promise<void> {
   const payload = {
     ...order,
-    status: 'COMPLETED',
+    status: order.status || 'COMPLETED',
     createdAt: new Date().toISOString(),
   };
 

@@ -5,7 +5,8 @@ import { AdminGuard } from '@/components/AdminGuard';
 import { AdPreviewCard } from '@/components/AdPreviewCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useToast } from '@/components/ToastProvider';
-import type { AdCampaign } from '@/lib/types';
+import type { AdCampaign, AdPlacementZone } from '@/lib/types';
+import { deleteAdFromFirestore, saveAdToFirestore, subscribeToLiveAdsAdmin } from '@/lib/firebaseClient';
 import { Upload, Plus, Trash2, Power } from 'lucide-react';
 
 const EMPTY_AD: Partial<AdCampaign> = {
@@ -63,6 +64,10 @@ export default function AdsPage() {
 
   useEffect(() => {
     loadAds();
+    const unsub = subscribeToLiveAdsAdmin((liveList) => {
+      if (liveList.length > 0) setAds(liveList);
+    });
+    return () => unsub();
   }, [loadAds]);
 
   const handleImageUpload = async (file: File) => {
@@ -99,30 +104,50 @@ export default function AdsPage() {
 
   const handleSaveAd = async (e: React.FormEvent) => {
     e.preventDefault();
+    const id = draft.id || `ad-${Date.now()}`;
+    const fullAd: AdCampaign = {
+      id,
+      title: draft.title || 'Sponsored',
+      body: draft.body || '',
+      imageUrl: draft.imageUrl || '',
+      format: draft.format || 'text_card',
+      ctaLabel: draft.ctaLabel || 'Learn More',
+      targetUrl: draft.targetUrl || 'https://deedoxstudio.com',
+      zone: draft.zone || 'sidebar',
+      priority: draft.priority || 1,
+      active: draft.active !== false,
+      impressions: draft.impressions || 0,
+      clicks: draft.clicks || 0,
+      updatedAt: new Date().toISOString(),
+    };
     const res = await fetch('/api/v1/ads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(draft),
+      body: JSON.stringify(fullAd),
     });
+    await saveAdToFirestore(fullAd).catch(() => {});
     if (res.ok) {
       setDraft(EMPTY_AD);
       await loadAds();
-      showToast('Saved & Synced');
+      showToast('Saved & Synced to Firestore');
     }
   };
 
   const handleToggle = async (ad: AdCampaign) => {
+    const updated = { ...ad, active: !ad.active, updatedAt: new Date().toISOString() };
     await fetch('/api/v1/ads', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: ad.id, active: !ad.active }),
     });
+    await saveAdToFirestore(updated).catch(() => {});
     await loadAds();
     showToast('Saved & Synced');
   };
 
   const handleDelete = async (id: string) => {
     await fetch(`/api/v1/ads?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await deleteAdFromFirestore(id).catch(() => {});
     await loadAds();
     showToast('Ad deleted');
   };
@@ -224,13 +249,15 @@ export default function AdsPage() {
               <select
                 value={draft.zone || 'sidebar'}
                 onChange={(e) =>
-                  setDraft({ ...draft, zone: e.target.value as 'sidebar' | 'marketplace' | 'roundtable' })
+                  setDraft({ ...draft, zone: e.target.value as AdPlacementZone })
                 }
                 className="px-3 py-2 rounded-xl bg-[#030305] border border-white/[0.08] text-xs text-white outline-none"
               >
-                <option value="sidebar">Zone: Sidebar</option>
-                <option value="marketplace">Zone: Marketplace</option>
-                <option value="roundtable">Zone: Roundtable</option>
+                <option value="header">Placement: Header Bar</option>
+                <option value="footer">Placement: Footer Bar</option>
+                <option value="sidebar">Placement: Sidebar Slot</option>
+                <option value="marketplace">Placement: Marketplace Banner</option>
+                <option value="roundtable">Placement: Roundtable Ticker</option>
               </select>
             </div>
 

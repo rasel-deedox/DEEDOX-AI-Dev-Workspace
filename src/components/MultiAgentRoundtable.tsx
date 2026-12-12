@@ -167,7 +167,7 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
     setActiveSpeakerId(null);
   };
 
-  // Turn generator with OpenRouter API + smart fallback
+  // Turn generator with BYOK OpenRouter -> Electron Unified AI -> Control Plane Cloudflare Gateway -> Local Ollama
   const generateAgentTurnResponse = async (
     agent: PersonalAIAgentConfig,
     prevAgent: PersonalAIAgentConfig | null,
@@ -177,6 +177,16 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
     stepIndex: number,
     totalSteps: number
   ): Promise<string> => {
+    const systemInstruction = `${agent.systemPrompt}\nYou are participating in an active roundtable with: ${activeTeam.map((a) => a.name).join(', ')}. Keep your tone collaborative, address fellow agents by name, and provide clean markdown solutions.`;
+    const chatMessages = [
+      { role: 'system', content: systemInstruction },
+      ...history.slice(-6).map((m) => ({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        content: `${m.agentName ? `[${m.agentName}]: ` : ''}${m.content}`,
+      })),
+      { role: 'user', content: prompt },
+    ];
+
     const apiKey = settings.openRouterApiKey?.trim();
     if (apiKey) {
       try {
@@ -185,22 +195,12 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
           headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
-            'HTTP-Referer': 'https://github.com/DevWorkspace',
+            'HTTP-Referer': 'https://deedox.site',
             'X-Title': 'DEEDOX Multi-Agent Roundtable',
           },
           body: JSON.stringify({
             model: agent.selectedModel || 'openrouter/free',
-            messages: [
-              {
-                role: 'system',
-                content: `${agent.systemPrompt}\nYou are participating in an active roundtable with: ${activeTeam.map((a) => a.name).join(', ')}. Keep your tone collaborative, address fellow agents by name, and provide clean markdown solutions.`,
-              },
-              ...history.slice(-6).map((m) => ({
-                role: m.role === 'user' ? 'user' : 'assistant',
-                content: `${m.agentName ? `[${m.agentName}]: ` : ''}${m.content}`,
-              })),
-              { role: 'user', content: prompt },
-            ],
+            messages: chatMessages,
             temperature: agent.temperature || 0.3,
             max_tokens: 900,
           }),
@@ -210,6 +210,35 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
           const data = await res.json();
           const out = data.choices?.[0]?.message?.content;
           if (out) return out;
+        }
+      } catch (_) {}
+    }
+
+    // Route through DEEDOX Control Plane / Cloudflare Edge AI Gateway
+    try {
+      const gwRes = await fetch('https://deedox-control-plane.vercel.app/api/v1/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: chatMessages }),
+      });
+      if (gwRes.ok) {
+        const gwData = await gwRes.json();
+        const out = gwData?.reply || gwData?.content;
+        if (out) return String(out);
+      }
+    } catch (_) {}
+
+    // Route through Electron Unified AI (Vault + Ollama)
+    if (window.electronAPI?.chatWithPersonalAgent) {
+      try {
+        const agentRes = await window.electronAPI.chatWithPersonalAgent(
+          chatMessages.filter((m) => m.role !== 'system'),
+          systemInstruction,
+          { masterAccess: true, readProjects: true, readTerminalLogs: true, executeCommands: false, readMiniApps: true, readNews: false },
+          agent.selectedModel || 'openrouter/free'
+        );
+        if (agentRes?.reply && !agentRes.reply.includes('Personal AI Workspace Access is Disabled')) {
+          return agentRes.reply;
         }
       } catch (_) {}
     }

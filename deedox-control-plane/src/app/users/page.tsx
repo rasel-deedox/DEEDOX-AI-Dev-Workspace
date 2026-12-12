@@ -4,9 +4,11 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { AdminGuard } from '@/components/AdminGuard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useToast } from '@/components/ToastProvider';
-import type { QuotaRules } from '@/lib/types';
+import type { OrderRecord, QuotaRules } from '@/lib/types';
 import {
   subscribeToLiveUsers,
+  subscribeToLiveOrders,
+  approveOrRejectOrder,
   updateFirestoreUser,
   signInAdminWithGoogle,
   type LiveUserAccount,
@@ -28,6 +30,7 @@ function formatTimestamp(iso?: string): string {
 export default function UsersPage() {
   const { showToast } = useToast();
   const [users, setUsers] = useState<LiveUserAccount[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [quotaRules, setQuotaRules] = useState<QuotaRules | null>(null);
   const [query, setQuery] = useState('');
   const [firestoreLive, setFirestoreLive] = useState(false);
@@ -65,8 +68,21 @@ export default function UsersPage() {
         setFirestoreError(errCode);
       }
     );
-    return () => unsub();
+    const unsubOrders = subscribeToLiveOrders((list) => setOrders(list));
+    return () => {
+      unsub();
+      unsubOrders();
+    };
   }, [refreshTick]);
+
+  const handleOrderDecision = async (order: OrderRecord, action: 'approve' | 'reject') => {
+    try {
+      await approveOrRejectOrder(order.orderId, order.uid, order.planPurchased, action);
+      showToast(action === 'approve' ? 'Order approved & Pro activated' : 'Order rejected');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update order', 'error');
+    }
+  };
 
   const handleConnectGoogleAdmin = async () => {
     try {
@@ -346,6 +362,90 @@ export default function UsersPage() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Orders & Approvals Queue */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] overflow-hidden">
+          <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold text-white">Orders &amp; Approvals Queue</div>
+              <div className="text-[11px] text-[#8A8F98]">
+                Approve pending purchases to unlock Pro in the Desktop App in real time
+              </div>
+            </div>
+            <span className="text-[11px] font-mono text-[#70E000]">{orders.length} orders</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/[0.06] text-[10px] font-mono uppercase text-[#8A8F98]">
+                <tr>
+                  <th className="px-4 py-3">Order</th>
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Plan / Amount</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Approval</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-[#8A8F98]">
+                      No orders recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  orders.map((order) => (
+                    <tr key={order.orderId} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-mono text-[#EDEDED]">
+                        <div>{order.orderId}</div>
+                        <div className="text-[10px] text-[#8A8F98]">{formatTimestamp(order.createdAt)}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-white">{order.displayName || 'Builder'}</div>
+                        <div className="text-[11px] font-mono text-[#8A8F98]">{order.email}</div>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[#EDEDED]">
+                        {order.planPurchased.toUpperCase()} ({order.amount})
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge
+                          status={
+                            order.status === 'COMPLETED'
+                              ? 'ACTIVE'
+                              : order.status === 'PENDING_APPROVAL'
+                              ? 'COOLDOWN'
+                              : 'BANNED'
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {order.status === 'PENDING_APPROVAL' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleOrderDecision(order, 'approve')}
+                              className="px-2.5 py-1 rounded-lg bg-[#70E000] text-[#030305] text-[10px] font-bold hover:brightness-110"
+                            >
+                              Approve &amp; Activate Pro
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleOrderDecision(order, 'reject')}
+                              className="px-2.5 py-1 rounded-lg border border-red-500/30 text-red-400 text-[10px] font-semibold hover:bg-red-500/10"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] font-mono text-[#8A8F98]">{order.status}</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

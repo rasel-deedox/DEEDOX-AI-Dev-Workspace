@@ -2,10 +2,15 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { subscribeToUserProfile } from '../services/firebaseAuthService';
 import {
   attachAuthSessionSync,
+  DEFAULT_PRICING_PLANS,
   flushPendingUserSyncs,
   subscribeToGlobalFlags,
+  subscribeToLiveAds,
+  subscribeToPricingPlans,
   syncUserToFirestore,
   updatePresenceHeartbeat,
+  type LiveAdCampaign,
+  type PricingPlansConfig,
   type SyncHealthState,
 } from '../services/firestoreSync';
 
@@ -81,6 +86,9 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   shouldShowAds: boolean;
   isProUnlocked: boolean;
   demoFeaturesEnabled: boolean;
+  autoApprovePurchases: boolean;
+  pricingPlans: PricingPlansConfig;
+  liveAds: LiveAdCampaign[];
   syncHealth: SyncHealthState;
   forceSyncNow: () => Promise<void>;
 }
@@ -154,6 +162,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
   const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
   const [demoFeaturesEnabled, setDemoFeaturesEnabled] = useState<boolean>(true);
+  const [autoApprovePurchases, setAutoApprovePurchases] = useState<boolean>(true);
+  const [pricingPlans, setPricingPlans] = useState<PricingPlansConfig>(DEFAULT_PRICING_PLANS);
+  const [liveAds, setLiveAds] = useState<LiveAdCampaign[]>([]);
   const [syncHealth, setSyncHealth] = useState<SyncHealthState>({
     connected: false,
     lastSyncedAt: null,
@@ -206,6 +217,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (typeof flags.demoFeaturesEnabled === 'boolean') {
           setDemoFeaturesEnabled(flags.demoFeaturesEnabled);
         }
+        if (typeof flags.autoApprovePurchases === 'boolean') {
+          setAutoApprovePurchases(flags.autoApprovePurchases);
+        }
         if (typeof flags.defaultAiModel === 'string' && flags.defaultAiModel.trim()) {
           (window as any).electronAPI?.saveSettings?.({ openRouterModel: flags.defaultAiModel.trim() }).catch(() => {});
         }
@@ -226,6 +240,14 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
     );
 
+    const unsubPricing = subscribeToPricingPlans((plans) => {
+      setPricingPlans(plans);
+    });
+
+    const unsubAds = subscribeToLiveAds((ads) => {
+      setLiveAds(ads);
+    });
+
     const handleOnline = () => {
       void flushPendingUserSyncs();
     };
@@ -234,6 +256,8 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return () => {
       unsubAuth();
       unsubFlags();
+      unsubPricing();
+      unsubAds();
       window.removeEventListener('online', handleOnline);
     };
   }, []);
@@ -484,6 +508,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         shouldShowAds,
         isProUnlocked,
         demoFeaturesEnabled,
+        autoApprovePurchases,
+        pricingPlans,
+        liveAds,
         syncHealth,
         forceSyncNow,
       }}

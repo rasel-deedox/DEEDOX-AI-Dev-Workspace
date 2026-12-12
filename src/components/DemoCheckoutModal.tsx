@@ -28,6 +28,7 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
     unlockBundle,
     authUser,
     closeBillingModal,
+    autoApprovePurchases,
   } = useMonetization();
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
@@ -37,7 +38,7 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
   const [cardCvc, setCardCvc] = useState('888');
   const [bkashNumber, setBkashNumber] = useState('01700-000000');
   const [bkashPin, setBkashPin] = useState('1234');
-  const [stage, setStage] = useState<'form' | 'processing' | 'success'>('form');
+  const [stage, setStage] = useState<'form' | 'processing' | 'success' | 'pending_approval'>('form');
 
   if (!checkoutState.isOpen) return null;
 
@@ -62,13 +63,16 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
   const handlePayNow = () => {
     setStage('processing');
     setTimeout(async () => {
-      if (checkoutState.itemType === 'bundle' && checkoutState.bundleId) {
-        unlockBundle(checkoutState.bundleId);
-      } else {
-        const nextTier = checkoutState.itemType === 'team' ? 'team' : 'pro';
-        setSimulatedTier(nextTier);
-        if (authUser?.uid) {
-          await updateFirestorePlan(authUser.uid, nextTier);
+      const isAutoApproved = autoApprovePurchases;
+      if (isAutoApproved) {
+        if (checkoutState.itemType === 'bundle' && checkoutState.bundleId) {
+          unlockBundle(checkoutState.bundleId);
+        } else {
+          const nextTier = checkoutState.itemType === 'team' ? 'team' : 'pro';
+          setSimulatedTier(nextTier);
+          if (authUser?.uid) {
+            await updateFirestorePlan(authUser.uid, nextTier);
+          }
         }
       }
       if (authUser?.uid) {
@@ -80,9 +84,10 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
           planPurchased: checkoutState.itemType === 'bundle' ? checkoutState.itemTitle : checkoutState.itemType,
           amount: displayPrice,
           paymentMethod,
+          status: isAutoApproved ? 'COMPLETED' : 'PENDING_APPROVAL',
         });
       }
-      setStage('success');
+      setStage(isAutoApproved ? 'success' : 'pending_approval');
     }, 1200);
   };
 
@@ -131,7 +136,35 @@ export const DemoCheckoutModal: React.FC<DemoCheckoutModalProps> = ({
           </button>
         </div>
 
-        {stage === 'success' ? (
+        {stage === 'pending_approval' ? (
+          <div className="p-8 text-center space-y-5">
+            <div className={`mx-auto w-14 h-14 rounded-full border flex items-center justify-center ${
+              isLight ? 'border-amber-600 bg-amber-50 text-amber-700' : 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+            }`}>
+              <Loader2 className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 mb-1">
+                Order Submitted - Awaiting Admin Approval
+              </div>
+              <h3 className="text-xl font-bold">
+                {checkoutState.itemTitle} Request Sent
+              </h3>
+              <p className="text-xs text-[#8A8F98] mt-1">
+                Your workspace will unlock Pro automatically as soon as an administrator approves this order.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCompleteAndClose}
+              className={`px-6 py-2.5 rounded-xl text-xs font-bold ${
+                isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+              }`}
+            >
+              Return to Workspace
+            </button>
+          </div>
+        ) : stage === 'success' ? (
           <div className="p-8 text-center space-y-5">
             <div className={`mx-auto w-14 h-14 rounded-full border flex items-center justify-center ${
               isLight ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-[#F5A623]/40 bg-[#F5A623]/10 text-[#F5A623]'

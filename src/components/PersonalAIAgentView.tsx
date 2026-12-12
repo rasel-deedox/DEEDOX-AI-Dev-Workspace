@@ -1147,7 +1147,7 @@ Instructions:
                                 onClick={() => void executeAgentShellCommand(msg.suggestedAction!.command!, projects[0]?.path)}
                                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#1C1C20] hover:bg-[#25252B] text-[#EDEDED] border border-white/10 text-xs font-medium transition-all"
                               >
-                                <Zap className="w-3 h-3 text-[#70E000]" />
+                                <Zap className="w-3 h-3 text-indigo-400" />
                                 <span>{msg.suggestedAction.label}</span>
                               </button>
                             )}
@@ -1252,7 +1252,7 @@ Instructions:
                           <button
                             type="button"
                             onClick={() => void handleAutoDiagnoseError()}
-                            className="px-2 py-0.5 rounded-md bg-[#70E000] text-[#030305] font-bold text-[10px] hover:brightness-110"
+                            className="px-2 py-0.5 rounded-md bg-white text-zinc-950 font-bold text-[10px] hover:brightness-110"
                           >
                             Auto-Diagnose &amp; Fix
                           </button>
@@ -1303,7 +1303,7 @@ Instructions:
                     )}
                     {agentTerminalStatus.lastSnapshotId && (
                       <div className="flex items-center justify-between text-[10px]">
-                        <span className="text-[#70E000]">Patch snapshot saved</span>
+                        <span className="text-indigo-400">Patch snapshot saved</span>
                         <button
                           type="button"
                           onClick={async () => {

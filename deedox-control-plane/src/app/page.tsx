@@ -150,7 +150,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Top Master Switches */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Switch 1 */}
           <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 flex flex-col justify-between gap-4">
             <div className="flex items-start justify-between gap-3">
@@ -238,6 +238,36 @@ export default function OverviewPage() {
               }`}
             >
               {flags?.contextualAdsEnabled ? 'Ads Broadcast: ON' : 'Ads Broadcast: OFF'}
+            </button>
+          </div>
+
+          {/* Switch 4: Auto-Approve Purchases */}
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#70E000]/10 border border-[#70E000]/30 flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4 text-[#70E000]" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white">Auto-Approve Purchases</div>
+                  <div className="text-[11px] font-mono text-[#8A8F98]">autoApprovePurchases</div>
+                </div>
+              </div>
+              <StatusBadge status={flags?.autoApprovePurchases !== false ? 'ACTIVE' : 'PAUSED'} />
+            </div>
+            <p className="text-xs text-[#8A8F98]">
+              When ON, checkout upgrades Pro immediately. When OFF, orders wait in the Admin Approval Queue.
+            </p>
+            <button
+              type="button"
+              onClick={() => toggleFlag('autoApprovePurchases', !(flags?.autoApprovePurchases !== false))}
+              className={`w-full py-2 rounded-xl text-xs font-bold border transition-all ${
+                flags?.autoApprovePurchases !== false
+                  ? 'bg-[#70E000] text-[#030305] border-[#70E000]'
+                  : 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
+              }`}
+            >
+              {flags?.autoApprovePurchases !== false ? 'Auto-Approve: ON' : 'Manual Approval: ON'}
             </button>
           </div>
         </div>

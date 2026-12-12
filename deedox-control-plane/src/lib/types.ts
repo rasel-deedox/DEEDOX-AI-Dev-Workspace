@@ -2,6 +2,7 @@ export interface GlobalFlags {
   demoFeaturesEnabled: boolean;
   monetizationEnforcement: boolean;
   contextualAdsEnabled: boolean;
+  autoApprovePurchases?: boolean;
   docsPublicVisible: boolean;
   docsScheduleStart: string | null;
   docsScheduleEnd: string | null;
@@ -75,6 +76,8 @@ export interface UserAccount {
   lastSeenAt: string;
 }
 
+export type AdPlacementZone = 'header' | 'footer' | 'sidebar' | 'marketplace' | 'roundtable';
+
 export interface AdCampaign {
   id: string;
   title: string;
@@ -83,12 +86,32 @@ export interface AdCampaign {
   format: 'text_card' | 'image_banner';
   ctaLabel: string;
   targetUrl: string;
-  zone: 'sidebar' | 'marketplace' | 'roundtable';
+  zone: AdPlacementZone;
+  zones?: AdPlacementZone[];
   priority: number;
   active: boolean;
   impressions: number;
   clicks: number;
   updatedAt: string;
+}
+
+export interface OrderRecord {
+  orderId: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  planPurchased: string;
+  amount: string;
+  paymentMethod: string;
+  status: 'PENDING_APPROVAL' | 'COMPLETED' | 'REJECTED';
+  createdAt: string;
+}
+
+export interface PricingPlansConfig {
+  free: { name: string; priceLabel: string; features: string[] };
+  pro: { name: string; priceLabel: string; monthlyAmount: number; features: string[] };
+  team: { name: string; priceLabel: string; monthlyAmount: number; features: string[] };
+  updatedAt?: string;
 }
 
 export interface MarketplaceCatalogItem {

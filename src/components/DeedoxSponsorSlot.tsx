@@ -44,7 +44,7 @@ const DEEDOX_DEMO_ADS: DemoAd[] = [
 ];
 
 interface DeedoxSponsorSlotProps {
-  variant?: 'sidebar' | 'banner' | 'ticker';
+  variant?: 'header' | 'footer' | 'sidebar' | 'marketplace' | 'banner' | 'ticker';
   currentTheme?: string;
 }
 
@@ -52,11 +52,28 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   variant = 'sidebar',
   currentTheme = 'nova-dark',
 }) => {
-  const { shouldShowAds, openCheckoutModal, customAd } = useMonetization();
+  const { shouldShowAds, openCheckoutModal, customAd, liveAds } = useMonetization();
   const [adIndex, setAdIndex] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
 
+  const normalizedZone = variant === 'banner' ? 'marketplace' : variant === 'ticker' ? 'roundtable' : variant;
+
   const adsList = useMemo(() => {
+    const matchingLive = (liveAds || [])
+      .filter((a) => a.active !== false && (a.zone === normalizedZone || (Array.isArray(a.zones) && a.zones.includes(normalizedZone as any))))
+      .map((a) => ({
+        id: a.id,
+        brand: 'Sponsored',
+        headline: a.title,
+        body: a.body,
+        url: a.targetUrl || 'https://deedoxstudio.com',
+        cta: a.ctaLabel || 'Learn More',
+        imageUrl: a.imageUrl || undefined,
+      }));
+
+    if (matchingLive.length > 0) return matchingLive;
+    if (variant === 'header' || variant === 'footer') return [];
+
     if (customAd?.enabled && customAd.headline.trim()) {
       return [
         {
@@ -72,10 +89,10 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
       ];
     }
     return DEEDOX_DEMO_ADS;
-  }, [customAd]);
+  }, [customAd, liveAds, normalizedZone, variant]);
 
   useEffect(() => {
-    if (!shouldShowAds) return;
+    if (!shouldShowAds || adsList.length === 0) return;
     const timer = setInterval(() => {
       setAdIndex((prev) => (prev + 1) % adsList.length);
       setImgFailed(false);
@@ -87,9 +104,68 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
     setImgFailed(false);
   }, [adIndex, customAd?.imageUrl]);
 
-  if (!shouldShowAds) return null;
+  if (!shouldShowAds || adsList.length === 0) return null;
 
+  const activeAd = adsList[adIndex % adsList.length];
   const isLight = currentTheme === 'soft-light';
+
+  const openAdUrl = (url: string) => {
+    if (window.electronAPI?.openExternal) {
+      window.electronAPI.openExternal(url);
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  if (variant === 'header' || variant === 'footer') {
+    return (
+      <div
+        className={`mx-4 my-1.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-3 ${
+          isLight
+            ? 'bg-zinc-50 border-zinc-200 text-zinc-900'
+            : 'bg-[#0C0C11] border-white/[0.08] text-[#EDEDED]'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src={!imgFailed && activeAd.imageUrl ? activeAd.imageUrl : appLogo}
+            onError={() => setImgFailed(true)}
+            alt={activeAd.headline}
+            className="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/[0.06] text-[#8A8F98]">
+                Sponsored
+              </span>
+              <span className="text-xs font-semibold truncate">{activeAd.headline}</span>
+            </div>
+            <div className="text-[11px] text-[#8A8F98] truncate">{activeAd.body}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => openAdUrl(activeAd.url)}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 ${
+              isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950 hover:bg-zinc-200'
+            }`}
+          >
+            <span>{activeAd.cta}</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openCheckoutModal({ itemType: 'pro', itemTitle: 'DEEDOX Pro Builder', priceLabel: '$12/mo' })}
+            className="text-[10px] text-[#8A8F98] hover:text-white underline"
+          >
+            Remove Ads
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const ad = adsList[adIndex % adsList.length];
   const activeImage = !imgFailed && ad.imageUrl ? ad.imageUrl : appLogo;
 

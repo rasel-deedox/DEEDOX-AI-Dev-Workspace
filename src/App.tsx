@@ -19,6 +19,7 @@ import { PlansBillingModal } from './components/PlansBillingModal';
 import { AuthAccountModal } from './components/AuthAccountModal';
 import { DemoCheckoutModal } from './components/DemoCheckoutModal';
 import { FreeRunLimitModal } from './components/FreeRunLimitModal';
+import { DeedoxSponsorSlot } from './components/DeedoxSponsorSlot';
 import { MonetizationProvider, useMonetization } from './contexts/MonetizationContext';
 import { WorkspaceErrorBoundary } from './components/WorkspaceErrorBoundary';
 import { signOutAccount } from './services/firebaseAuthService';
@@ -1643,6 +1644,7 @@ export const App: React.FC = () => {
 
         {/* View Switcher based on Active Tab */}
         <main className="flex-1 flex flex-col overflow-hidden relative">
+          <DeedoxSponsorSlot variant="header" currentTheme={currentTheme} />
           {activeTab.type === 'home' ? (
             activeView === 'pc-apps' ? (
               <PcAppsView
@@ -1767,6 +1769,7 @@ export const App: React.FC = () => {
               />
             </WorkspaceErrorBoundary>
           )}
+          <DeedoxSponsorSlot variant="footer" currentTheme={currentTheme} />
         </main>
       </div>
 

@@ -205,7 +205,7 @@ export async function callUnifiedAIWithFailover(params: {
         temperature: temp,
         max_tokens: maxTokens,
       }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(25000),
     });
     if (gwRes.ok) {
       const gwData = await gwRes.json();
@@ -216,8 +216,8 @@ export async function callUnifiedAIWithFailover(params: {
       if (gwContent) {
         return {
           content: String(gwContent),
-          providerUsed: 'deedox-control-plane',
-          modelUsed: gwData?.model || 'fallback-gateway',
+          providerUsed: gwData?.provider || 'deedox-control-plane',
+          modelUsed: gwData?.model || 'openrouter/free',
         };
       }
     }

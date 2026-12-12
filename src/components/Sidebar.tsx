@@ -495,7 +495,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {authUser.photoURL ? (
                 <img src={authUser.photoURL} alt={authUser.displayName} className="w-5 h-5 rounded-full object-cover shrink-0" />
               ) : (
-                <div className="w-5 h-5 rounded-full bg-[#70E000]/15 border border-[#70E000]/35 flex items-center justify-center text-[10px] font-bold text-[#70E000] shrink-0">
+                <div className="w-5 h-5 rounded-full bg-indigo-500/15 border border-indigo-500/35 flex items-center justify-center text-[10px] font-bold text-indigo-400 shrink-0">
                   {authUser.displayName.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -504,7 +504,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span
               className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase shrink-0 ${
                 simulatedTier === 'pro' || simulatedTier === 'team'
-                  ? 'bg-[#70E000]/15 text-[#70E000] border border-[#70E000]/35'
+                  ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/35'
                   : isLight
                   ? 'bg-zinc-900 text-white'
                   : 'bg-white text-zinc-950'

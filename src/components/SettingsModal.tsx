@@ -609,7 +609,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className={`text-xs font-semibold ${isLight ? 'text-zinc-900' : 'text-white'}`}>Account &amp; Subscription</span>
                 <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${simulatedTier === 'team' || simulatedTier === 'pro'
-                  ? 'bg-[#70E000]/15 border-[#70E000]/35 text-[#70E000]'
+                  ? 'bg-indigo-500/15 border-indigo-500/35 text-indigo-300'
                   : isLight
                     ? 'bg-zinc-900 text-white border-zinc-900'
                     : 'bg-white text-zinc-950 border-white'
@@ -628,7 +628,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </div>
                   <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[10px] font-mono ${syncHealth.connected
-                    ? 'bg-[#70E000]/10 border-[#70E000]/25 text-[#70E000]'
+                    ? 'bg-indigo-500/10 border-indigo-500/25 text-indigo-300'
                     : 'bg-amber-500/10 border-amber-500/25 text-amber-400'
                     }`}>
                     <span className="truncate">

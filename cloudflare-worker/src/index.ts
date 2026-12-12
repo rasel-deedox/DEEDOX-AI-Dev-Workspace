@@ -117,6 +117,8 @@ export default {
         return jsonResponse(
           {
             reply: res.reply,
+            content: res.reply,
+            provider: res.activeKeyLabel,
             activeKeyLabel: res.activeKeyLabel,
             model: res.model,
             failoverHops: res.failoverHops,

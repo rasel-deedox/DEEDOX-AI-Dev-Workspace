@@ -2,6 +2,7 @@ import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, type Auth } from 'firebase/auth';
 import {
   getFirestore,
+  collection,
   doc,
   getDoc,
   setDoc,
@@ -28,8 +29,64 @@ export interface GlobalFlagsSync {
   demoFeaturesEnabled?: boolean;
   monetizationEnforcement?: boolean;
   contextualAdsEnabled?: boolean;
+  autoApprovePurchases?: boolean;
   maintenanceMode?: boolean;
   defaultAiModel?: string;
+}
+
+export interface PricingPlansConfig {
+  free: { name: string; priceLabel: string; features: string[] };
+  pro: { name: string; priceLabel: string; monthlyAmount: number; features: string[] };
+  team: { name: string; priceLabel: string; monthlyAmount: number; features: string[] };
+  updatedAt?: string;
+}
+
+export const DEFAULT_PRICING_PLANS: PricingPlansConfig = {
+  free: {
+    name: 'Free',
+    priceLabel: '$0',
+    features: [
+      'Up to 5 project runs per session',
+      'Local Ollama AI & BYOK encrypted vault',
+      '15 starter Marketplace skills and MCPs',
+      'Contextual DEEDOX sponsor slots',
+    ],
+  },
+  pro: {
+    name: 'Pro Builder',
+    priceLabel: '$12/mo',
+    monthlyAmount: 12,
+    features: [
+      'Unlimited project runs & Smart Terminal',
+      '7-Persona AI Roundtable & Self-Healing AST',
+      'Full 424+ Marketplace catalog unlocked',
+      '100% Ad-Free workspace',
+    ],
+  },
+  team: {
+    name: 'Team',
+    priceLabel: '$29/seat',
+    monthlyAmount: 29,
+    features: [
+      'Everything in Pro Builder',
+      'Shared team skill and MCP registries',
+      'Custom agent persona sync & RBAC',
+    ],
+  },
+};
+
+export interface LiveAdCampaign {
+  id: string;
+  title: string;
+  body: string;
+  imageUrl: string;
+  format: 'text_card' | 'image_banner';
+  ctaLabel: string;
+  targetUrl: string;
+  zone: 'header' | 'footer' | 'sidebar' | 'marketplace' | 'roundtable';
+  zones?: Array<'header' | 'footer' | 'sidebar' | 'marketplace' | 'roundtable'>;
+  priority: number;
+  active: boolean;
 }
 
 let appInst: FirebaseApp | null = null;
@@ -210,6 +267,45 @@ export function subscribeToGlobalFlags(
     (err) => {
       if (onError) onError(err?.code || err?.message || 'flags-listener-error');
     }
+  );
+}
+
+export function subscribeToPricingPlans(
+  onUpdate: (plans: PricingPlansConfig) => void
+): () => void {
+  const services = getFirestoreSyncServices();
+  if (!services) return () => {};
+  return onSnapshot(
+    doc(services.db, 'system_config', 'pricing_plans'),
+    (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() as Partial<PricingPlansConfig>;
+      onUpdate({
+        free: d.free || DEFAULT_PRICING_PLANS.free,
+        pro: d.pro || DEFAULT_PRICING_PLANS.pro,
+        team: d.team || DEFAULT_PRICING_PLANS.team,
+        updatedAt: d.updatedAt,
+      });
+    },
+    () => {}
+  );
+}
+
+export function subscribeToLiveAds(
+  onAds: (ads: LiveAdCampaign[]) => void
+): () => void {
+  const services = getFirestoreSyncServices();
+  if (!services) return () => {};
+  return onSnapshot(
+    collection(services.db, 'ads'),
+    (snap) => {
+      const list: LiveAdCampaign[] = snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<LiveAdCampaign, 'id'>) }))
+        .filter((a) => a.active !== false)
+        .sort((a, b) => (a.priority || 99) - (b.priority || 99));
+      onAds(list);
+    },
+    () => {}
   );
 }
 

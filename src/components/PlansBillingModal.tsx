@@ -16,6 +16,7 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
     simulatedTier,
     setSimulatedTier,
     openCheckoutModal,
+    pricingPlans,
   } = useMonetization();
   const [showEconomics, setShowEconomics] = useState(false);
 
@@ -26,26 +27,24 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
   const handleSimulatePro = () => {
     openCheckoutModal({
       itemType: 'pro',
-      itemTitle: 'DEEDOX Pro Builder',
-      priceLabel: '$12/mo',
+      itemTitle: `DEEDOX ${pricingPlans.pro.name}`,
+      priceLabel: pricingPlans.pro.priceLabel,
     });
   };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
       <div
-        className={`w-full max-w-4xl rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${
-          isLight
-            ? 'bg-white border-zinc-200 text-zinc-900'
-            : 'bg-[#0d0d10]/95 border-white/10 text-[#EDEDED]'
-        }`}
+        className={`w-full max-w-4xl rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${isLight
+          ? 'bg-white border-zinc-200 text-zinc-900'
+          : 'bg-[#0d0d10]/95 border-white/10 text-[#EDEDED]'
+          }`}
       >
         {/* Header */}
         <div className={`flex items-start justify-between gap-4 pb-4 border-b ${isLight ? 'border-zinc-200' : 'border-white/[0.08]'}`}>
           <div>
-            <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider border mb-2 ${
-              isLight ? 'bg-amber-50 text-amber-700 border-amber-500/30' : 'bg-[#F5A623]/10 text-[#F5A623] border-[#F5A623]/30'
-            }`}>
+            <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider border mb-2 ${isLight ? 'bg-amber-50 text-amber-700 border-amber-500/30' : 'bg-[#F5A623]/10 text-[#F5A623] border-[#F5A623]/30'
+              }`}>
               <Crown className="w-3 h-3 text-[#F5A623]" />
               <span>DEEDOX Plans &amp; Simulated Billing</span>
             </div>
@@ -70,15 +69,14 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-5">
           {/* Free Tier */}
           <div
-            className={`rounded-xl border p-4 flex flex-col justify-between ${
-              simulatedTier === 'free'
-                ? isLight
-                  ? 'border-zinc-900 bg-zinc-50'
-                  : 'border-white/30 bg-[#18181D]'
-                : isLight
+            className={`rounded-xl border p-4 flex flex-col justify-between ${simulatedTier === 'free'
+              ? isLight
+                ? 'border-zinc-900 bg-zinc-50'
+                : 'border-white/30 bg-[#18181D]'
+              : isLight
                 ? 'border-zinc-200 bg-white'
                 : 'border-white/[0.07] bg-[#121215]'
-            }`}
+              }`}
           >
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -112,9 +110,8 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
             <button
               type="button"
               onClick={() => setSimulatedTier('free')}
-              className={`mt-4 w-full py-2 rounded-lg text-xs font-semibold border transition-colors ${
-                isLight ? 'border-zinc-300 hover:bg-zinc-100' : 'border-white/10 hover:bg-white/5'
-              }`}
+              className={`mt-4 w-full py-2 rounded-lg text-xs font-semibold border transition-colors ${isLight ? 'border-zinc-300 hover:bg-zinc-100' : 'border-white/10 hover:bg-white/5'
+                }`}
             >
               {simulatedTier === 'free' ? 'Current Plan' : 'Switch to Free'}
             </button>
@@ -122,22 +119,20 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
 
           {/* Pro Builder Tier */}
           <div
-            className={`rounded-xl border p-4 flex flex-col justify-between relative ${
-              simulatedTier === 'pro'
-                ? isLight
-                  ? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
-                  : 'border-white/40 bg-[#18181D]'
-                : isLight
+            className={`rounded-xl border p-4 flex flex-col justify-between relative ${simulatedTier === 'pro'
+              ? isLight
+                ? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
+                : 'border-white/40 bg-[#18181D]'
+              : isLight
                 ? 'border-zinc-300 bg-white'
                 : 'border-white/20 bg-[#141418]'
-            }`}
+              }`}
           >
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-zinc-900' : 'text-white'}`}>Pro Builder</span>
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                  isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
-                }`}>
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950'
+                  }`}>
                   Recommended
                 </span>
               </div>
@@ -166,11 +161,10 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
             <button
               type="button"
               onClick={handleSimulatePro}
-              className={`mt-4 w-full py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-md ${
-                isLight
-                  ? 'bg-zinc-900 text-white hover:bg-black'
-                  : 'bg-white text-zinc-950 hover:bg-zinc-200'
-              }`}
+              className={`mt-4 w-full py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-md ${isLight
+                ? 'bg-zinc-900 text-white hover:bg-black'
+                : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                }`}
             >
               <Zap className="w-3.5 h-3.5" />
               <span>{simulatedTier === 'pro' ? 'Pro Active' : 'Upgrade to Pro ($12/mo)'}</span>
@@ -179,15 +173,14 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
 
           {/* Team Tier */}
           <div
-            className={`rounded-xl border p-4 flex flex-col justify-between ${
-              simulatedTier === 'team'
-                ? isLight
-                  ? 'border-zinc-900 bg-zinc-50'
-                  : 'border-white/30 bg-[#18181D]'
-                : isLight
+            className={`rounded-xl border p-4 flex flex-col justify-between ${simulatedTier === 'team'
+              ? isLight
+                ? 'border-zinc-900 bg-zinc-50'
+                : 'border-white/30 bg-[#18181D]'
+              : isLight
                 ? 'border-zinc-200 bg-white'
                 : 'border-white/[0.07] bg-[#121215]'
-            }`}
+              }`}
           >
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -227,11 +220,10 @@ export const PlansBillingModal: React.FC<PlansBillingModalProps> = ({
                   priceLabel: '$29/seat/mo',
                 });
               }}
-              className={`mt-4 w-full py-2 rounded-lg text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${
-                isLight
-                  ? 'border-zinc-300 text-zinc-800 hover:bg-zinc-100'
-                  : 'border-white/15 bg-[#1C1C1F] text-white hover:bg-[#26262C]'
-              }`}
+              className={`mt-4 w-full py-2 rounded-lg text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${isLight
+                ? 'border-zinc-300 text-zinc-800 hover:bg-zinc-100'
+                : 'border-white/15 bg-[#1C1C1F] text-white hover:bg-[#26262C]'
+                }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{simulatedTier === 'team' ? 'Team Active' : 'Buy Team Plan ($29/mo)'}</span>

@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { AdminGuard } from '@/components/AdminGuard';
 import { useToast } from '@/components/ToastProvider';
-import type { QuotaRules, TierQuotaRule } from '@/lib/types';
-import { Clock, Save, Play } from 'lucide-react';
+import type { PricingPlansConfig, QuotaRules, TierQuotaRule } from '@/lib/types';
+import { loadPricingPlansFromFirestore, savePricingPlansToFirestore } from '@/lib/firebaseClient';
+import { Clock, Save, Play, DollarSign } from 'lucide-react';
 
 export default function QuotasPage() {
   const { showToast } = useToast();
@@ -16,6 +17,25 @@ export default function QuotasPage() {
 
   const [simTier, setSimTier] = useState<'free' | 'pro'>('free');
   const [simUsedMins, setSimUsedMins] = useState(175);
+  const [pricing, setPricing] = useState<PricingPlansConfig>({
+    free: {
+      name: 'Free',
+      priceLabel: '$0',
+      features: ['Up to 5 project runs per session', 'Local Ollama AI & BYOK vault', '15 starter Marketplace skills'],
+    },
+    pro: {
+      name: 'Pro Builder',
+      priceLabel: '$12/mo',
+      monthlyAmount: 12,
+      features: ['Unlimited project runs', '7-Persona AI Roundtable', 'Full 424+ Marketplace unlocked', '100% Ad-Free'],
+    },
+    team: {
+      name: 'Team',
+      priceLabel: '$29/seat',
+      monthlyAmount: 29,
+      features: ['Everything in Pro Builder', 'Shared team skill & MCP registries', 'RBAC & audit logs'],
+    },
+  });
 
   useEffect(() => {
     fetch('/api/admin/quotas', { cache: 'no-store' })
@@ -24,7 +44,19 @@ export default function QuotasPage() {
         if (d.quotaRules) setRules(d.quotaRules);
       })
       .catch(() => {});
+    loadPricingPlansFromFirestore().then((p) => {
+      if (p) setPricing(p);
+    });
   }, []);
+
+  const handleSavePricing = async () => {
+    try {
+      await savePricingPlansToFirestore(pricing);
+      showToast('Pricing synced to all Desktop Apps');
+    } catch (err: any) {
+      showToast(err?.message || 'Connect Google Admin to save pricing to Firestore', 'error');
+    }
+  };
 
   const updateTierField = (
     tier: keyof QuotaRules,
@@ -169,6 +201,76 @@ export default function QuotasPage() {
               onChange={(e) => setSimUsedMins(Number(e.target.value))}
               className="w-full accent-[#70E000]"
             />
+          </div>
+        </div>
+
+        {/* Live Pricing & Plan Editor */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <DollarSign className="w-4 h-4 text-[#70E000]" />
+              <div>
+                <div className="text-xs font-bold text-white">Live Pricing &amp; Plan Editor</div>
+                <div className="text-[11px] text-[#8A8F98]">
+                  Updates Desktop App Subscription &amp; Pricing modal in real time via Firestore
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleSavePricing()}
+              className="px-3.5 py-2 rounded-xl bg-[#70E000] text-[#030305] text-xs font-bold hover:brightness-110 inline-flex items-center gap-1.5"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Save &amp; Broadcast Pricing</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(['free', 'pro', 'team'] as const).map((tierKey) => (
+              <div key={tierKey} className="p-4 rounded-xl bg-[#030305] border border-white/[0.08] space-y-2.5">
+                <div className="text-[11px] font-mono uppercase text-[#70E000] font-bold">{tierKey} Plan</div>
+                <input
+                  type="text"
+                  value={pricing[tierKey].name}
+                  onChange={(e) =>
+                    setPricing((prev) => ({
+                      ...prev,
+                      [tierKey]: { ...prev[tierKey], name: e.target.value },
+                    }))
+                  }
+                  placeholder="Plan Name"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#0A0A0F] border border-white/[0.08] text-xs text-white outline-none"
+                />
+                <input
+                  type="text"
+                  value={pricing[tierKey].priceLabel}
+                  onChange={(e) =>
+                    setPricing((prev) => ({
+                      ...prev,
+                      [tierKey]: { ...prev[tierKey], priceLabel: e.target.value },
+                    }))
+                  }
+                  placeholder="Price Label (e.g. $12/mo)"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#0A0A0F] border border-white/[0.08] text-xs font-mono text-white outline-none"
+                />
+                <textarea
+                  rows={3}
+                  value={pricing[tierKey].features.join('\n')}
+                  onChange={(e) =>
+                    setPricing((prev) => ({
+                      ...prev,
+                      [tierKey]: {
+                        ...prev[tierKey],
+                        features: e.target.value.split('\n').filter((x) => x.trim().length > 0),
+                      },
+                    }))
+                  }
+                  placeholder="One feature per line"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#0A0A0F] border border-white/[0.08] text-[11px] text-[#EDEDED] outline-none"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </div>

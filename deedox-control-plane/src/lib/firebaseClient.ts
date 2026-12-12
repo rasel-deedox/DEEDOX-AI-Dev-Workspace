@@ -4,11 +4,13 @@ import {
   getFirestore,
   collection,
   doc,
+  getDoc,
   setDoc,
+  deleteDoc,
   onSnapshot,
   type Firestore,
 } from 'firebase/firestore';
-import type { GlobalFlags, UserAccount } from './types';
+import type { AdCampaign, GlobalFlags, OrderRecord, PricingPlansConfig, UserAccount } from './types';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
@@ -121,6 +123,115 @@ export function subscribeToLiveOrdersCount(
     (snap) => onCount(snap.size),
     (err) => onError?.(err?.code || err?.message || 'orders-read-error')
   );
+}
+
+export function subscribeToLiveOrders(
+  onOrders: (orders: OrderRecord[]) => void,
+  onError?: (errCode: string) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) return () => {};
+  return onSnapshot(
+    collection(db, 'orders'),
+    (snap) => {
+      const list: OrderRecord[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          orderId: data.orderId || d.id,
+          uid: data.uid || '',
+          email: data.email || '',
+          displayName: data.displayName || '',
+          planPurchased: data.planPurchased || 'pro',
+          amount: data.amount || '$12.00',
+          paymentMethod: data.paymentMethod || 'card',
+          status:
+            data.status === 'PENDING_APPROVAL' || data.status === 'REJECTED'
+              ? data.status
+              : 'COMPLETED',
+          createdAt: toIsoString(data.createdAt) || '',
+        };
+      });
+      list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      onOrders(list);
+    },
+    (err) => onError?.(err?.code || err?.message || 'orders-read-error')
+  );
+}
+
+export async function approveOrRejectOrder(
+  orderId: string,
+  uid: string,
+  planPurchased: string,
+  action: 'approve' | 'reject'
+): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) throw new Error('Firebase Firestore not initialized.');
+  const nextStatus = action === 'approve' ? 'COMPLETED' : 'REJECTED';
+  await setDoc(
+    doc(db, 'orders', orderId),
+    { status: nextStatus, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
+  if (action === 'approve' && uid) {
+    const nextPlan = planPurchased === 'team' ? 'team' : 'pro';
+    await setDoc(
+      doc(db, 'users', uid),
+      { plan: nextPlan, subscriptionStatus: 'active', updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  }
+}
+
+export async function loadPricingPlansFromFirestore(): Promise<PricingPlansConfig | null> {
+  const db = getFirebaseClientDb();
+  if (!db) return null;
+  try {
+    const snap = await getDoc(doc(db, 'system_config', 'pricing_plans'));
+    return snap.exists() ? (snap.data() as PricingPlansConfig) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function savePricingPlansToFirestore(plans: PricingPlansConfig): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) throw new Error('Firebase Firestore not initialized.');
+  await setDoc(
+    doc(db, 'system_config', 'pricing_plans'),
+    { ...plans, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
+}
+
+export function subscribeToLiveAdsAdmin(
+  onAds: (ads: AdCampaign[]) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) return () => {};
+  return onSnapshot(
+    collection(db, 'ads'),
+    (snap) => {
+      const list: AdCampaign[] = snap.docs.map((d) => ({
+        ...(d.data() as AdCampaign),
+        id: d.id,
+      }));
+      list.sort((a, b) => (a.priority || 99) - (b.priority || 99));
+      onAds(list);
+    },
+    () => {}
+  );
+}
+
+export async function saveAdToFirestore(ad: AdCampaign): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) return;
+  await setDoc(doc(db, 'ads', ad.id), ad, { merge: true });
+}
+
+export async function deleteAdFromFirestore(id: string): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) return;
+  await deleteDoc(doc(db, 'ads', id));
 }
 
 export async function updateFirestoreUser(

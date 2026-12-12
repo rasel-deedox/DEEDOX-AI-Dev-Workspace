@@ -46,7 +46,7 @@ export class WorkspaceErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, errorMessage: '' })}
-              className="px-3 py-1.5 rounded-xl bg-[#70E000] text-[#030305] text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110"
+              className="px-3 py-1.5 rounded-xl bg-white text-zinc-950 text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Recover Module</span>
