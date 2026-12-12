@@ -79,24 +79,28 @@ export default {
       return jsonResponse({ ok: true, service: 'deedox-ai-gateway' }, 200, corsHeaders);
     }
 
-    // Public AI Gateway Endpoint (Firebase JWT Protected)
+    // Public AI Gateway Endpoint (Firebase JWT Protected or Server Admin Token)
     if (pathname === '/v1/chat' && request.method === 'POST') {
-      const authHeader = request.headers.get('Authorization') || '';
-      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-      if (!token) {
-        return jsonResponse({ error: 'Missing Bearer Firebase ID Token' }, 401, corsHeaders);
-      }
-
       let uid = '';
-      try {
-        const verified = await verifyFirebaseIdToken(token, env.FIREBASE_PROJECT_ID);
-        uid = verified.uid;
-      } catch (err: any) {
-        return jsonResponse(
-          { error: err?.message || 'Unauthorized' },
-          401,
-          corsHeaders
-        );
+      if (isAdminAuthorized(request, env)) {
+        uid = 'control-plane-proxy';
+      } else {
+        const authHeader = request.headers.get('Authorization') || '';
+        const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (!token) {
+          return jsonResponse({ error: 'Missing Bearer Firebase ID Token' }, 401, corsHeaders);
+        }
+
+        try {
+          const verified = await verifyFirebaseIdToken(token, env.FIREBASE_PROJECT_ID);
+          uid = verified.uid;
+        } catch (err: any) {
+          return jsonResponse(
+            { error: err?.message || 'Unauthorized' },
+            401,
+            corsHeaders
+          );
+        }
       }
 
       const allowed = await checkRateLimit(env.DEEDOX_KV, uid);
