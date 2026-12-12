@@ -5,14 +5,19 @@ import {
   DEFAULT_PRICING_PLANS,
   flushPendingUserSyncs,
   subscribeToGlobalFlags,
-  subscribeToLiveAds,
   subscribeToPricingPlans,
   syncUserToFirestore,
   updatePresenceHeartbeat,
-  type LiveAdCampaign,
   type PricingPlansConfig,
   type SyncHealthState,
 } from '../services/firestoreSync';
+import {
+  DEFAULT_AD_SETTINGS,
+  subscribeToAdDisplaySettings,
+  subscribeToUnifiedAds,
+  type AdDisplaySettings,
+  type UnifiedAdCampaign,
+} from '../services/adEngine';
 
 export type SimulatedTier = 'free' | 'pro' | 'team';
 
@@ -88,7 +93,8 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   demoFeaturesEnabled: boolean;
   autoApprovePurchases: boolean;
   pricingPlans: PricingPlansConfig;
-  liveAds: LiveAdCampaign[];
+  liveAds: UnifiedAdCampaign[];
+  adSettings: AdDisplaySettings;
   syncHealth: SyncHealthState;
   forceSyncNow: () => Promise<void>;
 }
@@ -164,7 +170,8 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [demoFeaturesEnabled, setDemoFeaturesEnabled] = useState<boolean>(true);
   const [autoApprovePurchases, setAutoApprovePurchases] = useState<boolean>(true);
   const [pricingPlans, setPricingPlans] = useState<PricingPlansConfig>(DEFAULT_PRICING_PLANS);
-  const [liveAds, setLiveAds] = useState<LiveAdCampaign[]>([]);
+  const [liveAds, setLiveAds] = useState<UnifiedAdCampaign[]>([]);
+  const [adSettings, setAdSettings] = useState<AdDisplaySettings>(DEFAULT_AD_SETTINGS);
   const [syncHealth, setSyncHealth] = useState<SyncHealthState>({
     connected: false,
     lastSyncedAt: null,
@@ -255,8 +262,12 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setPricingPlans(plans);
     });
 
-    const unsubAds = subscribeToLiveAds((ads) => {
+    const unsubAds = subscribeToUnifiedAds((ads) => {
       setLiveAds(ads);
+    });
+
+    const unsubAdSettings = subscribeToAdDisplaySettings((s) => {
+      setAdSettings(s);
     });
 
     const handleOnline = () => {
@@ -269,6 +280,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       unsubFlags();
       unsubPricing();
       unsubAds();
+      unsubAdSettings();
       window.removeEventListener('online', handleOnline);
     };
   }, []);
@@ -477,7 +489,11 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [state.authUser]);
 
-  const shouldShowAds = state.isDemoAdsEnabled && state.simulatedTier === 'free';
+  const isPaidUser = state.simulatedTier === 'pro' || state.simulatedTier === 'team';
+  const shouldShowAds =
+    adSettings.globalAdsEnabled &&
+    (state.isDemoAdsEnabled || liveAds.length > 0) &&
+    (!adSettings.hideForProUsers || !isPaidUser);
 
   const isProUnlocked =
     !state.isMonetizationEnabled || state.simulatedTier === 'pro' || state.simulatedTier === 'team';
@@ -521,6 +537,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         autoApprovePurchases,
         pricingPlans,
         liveAds,
+        adSettings,
         syncHealth,
         forceSyncNow,
       }}

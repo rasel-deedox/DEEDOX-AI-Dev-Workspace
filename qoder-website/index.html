@@ -856,53 +856,81 @@
       (function () {
         var container = document.getElementById('deedox-live-sponsor-strip');
         if (!container) return;
-        function renderAd(ad) {
-          if (!ad || !ad.title) return;
-          var imgHtml = ad.imageUrl
-            ? '<img src="' + ad.imageUrl + '" alt="" onerror="this.style.display=\'none\'" style="width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid rgba(255,255,255,0.12);flex-shrink:0;" />'
-            : '';
-          container.innerHTML =
-            '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(12,12,17,0.9);border:1px solid rgba(255,255,255,0.10);">' +
+        function parseStr(f, key, fb) { return (f[key] && f[key].stringValue) || fb || ''; }
+        function parseBool(f, key, fb) { return f[key] && f[key].booleanValue !== undefined ? Boolean(f[key].booleanValue) : fb; }
+        function parseNum(f, key, fb) { return Number((f[key] && (f[key].integerValue || f[key].doubleValue)) || fb); }
+        function parseArr(f, key) {
+          var vals = f[key] && f[key].arrayValue && f[key].arrayValue.values;
+          return Array.isArray(vals) ? vals.map(function (v) { return v.stringValue || ''; }).filter(Boolean) : [];
+        }
+        function renderAds(ads, maxPerPage) {
+          if (!ads || !ads.length) { container.style.display = 'none'; return; }
+          var slice = ads.slice(0, Math.max(1, maxPerPage || 2));
+          container.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;">' + slice.map(function (ad) {
+            var imgHtml = ad.imageUrl
+              ? '<img src="' + ad.imageUrl + '" alt="" onerror="this.style.display=\'none\'" style="width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid rgba(255,255,255,0.12);flex-shrink:0;" />'
+              : '';
+            return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(12,12,17,0.9);border:1px solid rgba(255,255,255,0.10);">' +
               '<div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">' +
                 imgHtml +
                 '<div style="min-width:0;">' +
-                  '<div style="font-size:10px;font-family:monospace;text-transform:uppercase;letter-spacing:0.08em;color:#9CA3AF;">Sponsored</div>' +
+                  '<div style="font-size:10px;font-family:monospace;text-transform:uppercase;letter-spacing:0.08em;color:#9CA3AF;">' + (ad.badgeText || 'SPONSORED') + '</div>' +
                   '<div style="font-size:14px;font-weight:700;color:#F4F4F6;">' + ad.title + '</div>' +
                   '<div style="font-size:12px;color:#9CA3AF;">' + (ad.body || '') + '</div>' +
                 '</div>' +
               '</div>' +
               '<a href="' + (ad.targetUrl || 'https://deedoxstudio.com') + '" target="_blank" rel="noopener noreferrer" style="padding:8px 16px;border-radius:10px;background:#FFFFFF;color:#050505;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;">' + (ad.ctaLabel || 'Explore') + '</a>' +
             '</div>';
+          }).join('') + '</div>';
           container.style.display = 'block';
         }
-        fetch('https://firestore.googleapis.com/v1/projects/deedox-ai-workspace/databases/(default)/documents/ads')
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (json) {
-            var docs = (json && json.documents) || [];
+        function syncWebsiteAds() {
+          Promise.all([
+            fetch('https://firestore.googleapis.com/v1/projects/deedox-ai-workspace/databases/(default)/documents/system_config/ad_settings').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+            fetch('https://firestore.googleapis.com/v1/projects/deedox-ai-workspace/databases/(default)/documents/ads').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          ]).then(function (results) {
+            var sFields = (results[0] && results[0].fields) || {};
+            var globalEnabled = parseBool(sFields, 'globalAdsEnabled', true);
+            if (!globalEnabled) { container.style.display = 'none'; return; }
+            var maxPerPage = parseNum(sFields, 'maxAdsPerPage', 2);
+            var scrollLimit = parseNum(sFields, 'scrollAdLimit', 5);
+            var docs = (results[1] && results[1].documents) || [];
             var active = docs
               .map(function (d) {
                 var f = d.fields || {};
+                var pls = parseArr(f, 'placements');
+                var single = parseStr(f, 'placement', parseStr(f, 'zone', ''));
+                if (!pls.length && single) pls = [single];
                 return {
-                  title: (f.title && f.title.stringValue) || '',
-                  body: (f.body && f.body.stringValue) || '',
-                  imageUrl: (f.imageUrl && f.imageUrl.stringValue) || '',
-                  ctaLabel: (f.ctaLabel && f.ctaLabel.stringValue) || 'Explore',
-                  targetUrl: (f.targetUrl && f.targetUrl.stringValue) || 'https://deedoxstudio.com',
-                  priority: Number((f.priority && (f.priority.integerValue || f.priority.doubleValue)) || 99),
-                  active: f.active ? f.active.booleanValue !== false : true
+                  title: parseStr(f, 'title', ''),
+                  body: parseStr(f, 'description', parseStr(f, 'body', '')),
+                  imageUrl: parseStr(f, 'thumbnailUrl', parseStr(f, 'imageUrl', '')),
+                  badgeText: parseStr(f, 'badgeText', 'SPONSORED'),
+                  ctaLabel: parseStr(f, 'ctaText', parseStr(f, 'ctaLabel', 'Explore')),
+                  targetUrl: parseStr(f, 'targetUrl', 'https://deedoxstudio.com'),
+                  placements: pls,
+                  priority: parseNum(f, 'priority', 99),
+                  active: parseBool(f, 'active', true)
                 };
               })
-              .filter(function (a) { return a.active && a.title; })
-              .sort(function (a, b) { return a.priority - b.priority; });
+              .filter(function (a) {
+                if (!a.active || !a.title) return false;
+                if (!a.placements.length) return true;
+                return a.placements.some(function (p) { return p === 'website_hero' || p === 'website_footer' || p === 'all'; });
+              })
+              .sort(function (a, b) { return a.priority - b.priority; })
+              .slice(0, scrollLimit);
             if (active.length > 0) {
-              renderAd(active[0]);
+              renderAds(active, maxPerPage);
               return;
             }
-            return fetch('https://deedox-control-plane.vercel.app/api/v1/ads')
+            fetch('https://deedox-control-plane.vercel.app/api/v1/ads')
               .then(function (r2) { return r2.ok ? r2.json() : null; })
-              .then(function (d2) { if (d2 && d2.ads && d2.ads[0]) renderAd(d2.ads[0]); });
-          })
-          .catch(function () {});
+              .then(function (d2) { if (d2 && d2.ads && d2.ads.length) renderAds(d2.ads, maxPerPage); });
+          }).catch(function () {});
+        }
+        syncWebsiteAds();
+        setInterval(syncWebsiteAds, 30000);
       })();
     </script>
     </main>

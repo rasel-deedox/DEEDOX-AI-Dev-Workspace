@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ExternalLink, ArrowUpRight, Monitor } from 'lucide-react';
+import { ExternalLink, ArrowUpRight, Monitor, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMonetization } from '../contexts/MonetizationContext';
+import { trackAdClickInFirestore } from '../services/adEngine';
 import appLogo from '../assets/logo.png';
 
 interface DemoAd {
@@ -52,37 +53,45 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   variant = 'sidebar',
   currentTheme = 'nova-dark',
 }) => {
-  const { shouldShowAds, openCheckoutModal, customAd, liveAds } = useMonetization();
+  const { shouldShowAds, openCheckoutModal, customAd, liveAds, adSettings } = useMonetization();
   const [adIndex, setAdIndex] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
 
-  const normalizedZone = variant === 'banner' ? 'marketplace' : variant === 'ticker' ? 'roundtable' : variant;
+  const placementAliases = useMemo(() => {
+    if (variant === 'header') return ['desktop_header', 'header', 'all'];
+    if (variant === 'footer') return ['desktop_footer', 'footer', 'all'];
+    if (variant === 'banner' || variant === 'marketplace') return ['desktop_marketplace', 'marketplace', 'all'];
+    if (variant === 'ticker') return ['roundtable', 'desktop_sidebar', 'all'];
+    return ['desktop_sidebar', 'sidebar', 'all'];
+  }, [variant]);
 
   const adsList = useMemo(() => {
     const matchingLive = (liveAds || [])
-      .filter((a) => a.active !== false && (a.zone === normalizedZone || (Array.isArray(a.zones) && a.zones.includes(normalizedZone as any))))
+      .filter((a) => a.active && a.placements.some((p) => placementAliases.includes(p)))
+      .slice(0, adSettings.scrollAdLimit || 5)
       .map((a) => ({
         id: a.id,
-        brand: 'Sponsored',
+        brand: a.badgeText || 'SPONSORED',
         headline: a.title,
-        body: a.body,
+        body: a.description,
         url: a.targetUrl || 'https://deedoxstudio.com',
-        cta: a.ctaLabel || 'Learn More',
-        imageUrl: a.imageUrl || undefined,
+        cta: a.ctaText || 'Explore Now',
+        imageUrl: a.thumbnailUrl || undefined,
       }));
 
     if (matchingLive.length > 0) return matchingLive;
     if (variant === 'header' || variant === 'footer') {
       const anyLive = (liveAds || [])
-        .filter((a) => a.active !== false)
+        .filter((a) => a.active)
+        .slice(0, adSettings.scrollAdLimit || 5)
         .map((a) => ({
           id: a.id,
-          brand: 'Sponsored',
+          brand: a.badgeText || 'SPONSORED',
           headline: a.title,
-          body: a.body,
+          body: a.description,
           url: a.targetUrl || 'https://deedoxstudio.com',
-          cta: a.ctaLabel || 'Learn More',
-          imageUrl: a.imageUrl || undefined,
+          cta: a.ctaText || 'Explore Now',
+          imageUrl: a.thumbnailUrl || undefined,
         }));
       if (anyLive.length > 0) return anyLive;
     }
@@ -91,7 +100,7 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
       return [
         {
           id: 'custom-sponsor-ad',
-          brand: customAd.brand || 'Sponsored',
+          brand: customAd.brand || 'SPONSORED',
           headline: customAd.headline,
           body: customAd.body,
           url: customAd.url || 'https://deedoxstudio.com',
@@ -99,19 +108,19 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
           imageUrl: customAd.imageUrl || undefined,
         },
         ...DEEDOX_DEMO_ADS,
-      ];
+      ].slice(0, adSettings.scrollAdLimit || 5);
     }
-    return DEEDOX_DEMO_ADS;
-  }, [customAd, liveAds, normalizedZone, variant]);
+    return DEEDOX_DEMO_ADS.slice(0, adSettings.scrollAdLimit || 5);
+  }, [customAd, liveAds, placementAliases, variant, adSettings.scrollAdLimit]);
 
   useEffect(() => {
-    if (!shouldShowAds || adsList.length === 0) return;
+    if (!shouldShowAds || adsList.length <= 1 || adSettings.autoRotateSeconds <= 0) return;
     const timer = setInterval(() => {
       setAdIndex((prev) => (prev + 1) % adsList.length);
       setImgFailed(false);
-    }, 12000);
+    }, adSettings.autoRotateSeconds * 1000);
     return () => clearInterval(timer);
-  }, [shouldShowAds, adsList.length]);
+  }, [shouldShowAds, adsList.length, adSettings.autoRotateSeconds]);
 
   useEffect(() => {
     setImgFailed(false);
@@ -122,7 +131,8 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   const activeAd = adsList[adIndex % adsList.length];
   const isLight = currentTheme === 'soft-light';
 
-  const openAdUrl = (url: string) => {
+  const openAdUrl = (url: string, adId?: string) => {
+    if (adId) void trackAdClickInFirestore(adId);
     if (window.electronAPI?.openExternal) {
       window.electronAPI.openExternal(url);
     } else {
@@ -133,7 +143,7 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
   if (variant === 'header' || variant === 'footer') {
     return (
       <div
-        className={`mx-4 my-1.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-3 ${isLight
+        className={`mx-4 my-1.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-3 shrink-0 z-20 ${isLight
           ? 'bg-zinc-50 border-zinc-200 text-zinc-900'
           : 'bg-[#0C0C11] border-white/[0.08] text-[#EDEDED]'
           }`}
@@ -155,10 +165,30 @@ export const DeedoxSponsorSlot: React.FC<DeedoxSponsorSlotProps> = ({
             <div className="text-[11px] text-[#8A8F98] truncate">{activeAd.body}</div>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {adsList.length > 1 && (
+            <div className="flex items-center gap-0.5 mr-1">
+              <button
+                type="button"
+                onClick={() => setAdIndex((prev) => (prev - 1 + adsList.length) % adsList.length)}
+                className="p-1 rounded hover:bg-white/10 text-[#8A8F98]"
+                aria-label="Previous Ad"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdIndex((prev) => (prev + 1) % adsList.length)}
+                className="p-1 rounded hover:bg-white/10 text-[#8A8F98]"
+                aria-label="Next Ad"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => openAdUrl(activeAd.url)}
+            onClick={() => openAdUrl(activeAd.url, activeAd.id)}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 ${isLight ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-950 hover:bg-zinc-200'
               }`}
           >

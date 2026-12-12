@@ -10,7 +10,7 @@ import {
   onSnapshot,
   type Firestore,
 } from 'firebase/firestore';
-import type { AdCampaign, GlobalFlags, OrderRecord, PricingPlansConfig, PromoCodeRecord, UserAccount } from './types';
+import type { AdCampaign, AdDisplaySettings, GlobalFlags, OrderRecord, PricingPlansConfig, PromoCodeRecord, UserAccount } from './types';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
@@ -204,28 +204,108 @@ export async function savePricingPlansToFirestore(plans: PricingPlansConfig): Pr
 }
 
 export function subscribeToLiveAdsAdmin(
-  onAds: (ads: AdCampaign[]) => void
+  onAds: (ads: AdCampaign[]) => void,
+  onStatus?: (connected: boolean, err?: string) => void
 ): () => void {
   const db = getFirebaseClientDb();
-  if (!db) return () => {};
+  if (!db) {
+    onStatus?.(false, 'Firebase not configured');
+    return () => {};
+  }
   return onSnapshot(
     collection(db, 'ads'),
     (snap) => {
-      const list: AdCampaign[] = snap.docs.map((d) => ({
-        ...(d.data() as AdCampaign),
-        id: d.id,
-      }));
+      const list: AdCampaign[] = snap.docs.map((d) => {
+        const data = d.data() as Partial<AdCampaign>;
+        const placements = Array.isArray(data.placements)
+          ? data.placements
+          : data.placement
+          ? [data.placement as any]
+          : data.zone
+          ? [data.zone]
+          : ['desktop_sidebar'];
+        return {
+          id: d.id,
+          title: data.title || 'Sponsored',
+          body: data.description || data.body || '',
+          description: data.description || data.body || '',
+          imageUrl: data.thumbnailUrl || data.imageUrl || '',
+          thumbnailUrl: data.thumbnailUrl || data.imageUrl || '',
+          badgeText: data.badgeText || 'SPONSORED',
+          format: data.format || 'text_card',
+          ctaLabel: data.ctaText || data.ctaLabel || 'Explore Now',
+          ctaText: data.ctaText || data.ctaLabel || 'Explore Now',
+          targetUrl: data.targetUrl || 'https://deedoxstudio.com',
+          zone: (data.placement || data.zone || placements[0] || 'desktop_sidebar') as any,
+          placement: data.placement || data.zone || placements[0] || 'desktop_sidebar',
+          placements,
+          priority: Number(data.priority || 1),
+          active: data.active !== false,
+          impressions: Number(data.impressions || 0),
+          clicks: Number(data.clicks || 0),
+          updatedAt: toIsoString(data.updatedAt) || new Date().toISOString(),
+        };
+      });
       list.sort((a, b) => (a.priority || 99) - (b.priority || 99));
+      onStatus?.(true);
       onAds(list);
     },
-    () => {}
+    (err) => onStatus?.(false, err?.code || err?.message)
   );
 }
 
 export async function saveAdToFirestore(ad: AdCampaign): Promise<void> {
   const db = getFirebaseClientDb();
-  if (!db) return;
-  await setDoc(doc(db, 'ads', ad.id), ad, { merge: true });
+  if (!db) throw new Error('Firebase not initialized');
+  const placements = ad.placements && ad.placements.length > 0 ? ad.placements : [ad.zone || 'desktop_sidebar'];
+  const normalized: AdCampaign = {
+    ...ad,
+    description: ad.description || ad.body || '',
+    body: ad.body || ad.description || '',
+    thumbnailUrl: ad.thumbnailUrl || ad.imageUrl || '',
+    imageUrl: ad.imageUrl || ad.thumbnailUrl || '',
+    badgeText: ad.badgeText || 'SPONSORED',
+    ctaText: ad.ctaText || ad.ctaLabel || 'Explore Now',
+    ctaLabel: ad.ctaLabel || ad.ctaText || 'Explore Now',
+    placement: placements[0],
+    zone: placements[0],
+    placements,
+    updatedAt: new Date().toISOString(),
+  };
+  await setDoc(doc(db, 'ads', normalized.id), normalized, { merge: true });
+}
+
+export function subscribeToAdSettingsAdmin(
+  onSettings: (settings: AdDisplaySettings) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) return () => {};
+  return onSnapshot(
+    doc(db, 'system_config', 'ad_settings'),
+    (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() as Partial<AdDisplaySettings>;
+      onSettings({
+        globalAdsEnabled: d.globalAdsEnabled !== false,
+        hideForProUsers: d.hideForProUsers !== false,
+        maxAdsPerPage: Number(d.maxAdsPerPage || 2),
+        scrollAdLimit: Number(d.scrollAdLimit || 5),
+        autoRotateSeconds: Number(d.autoRotateSeconds ?? 6),
+        updatedAt: toIsoString(d.updatedAt),
+      });
+    },
+    () => {}
+  );
+}
+
+export async function saveAdSettingsToFirestore(settings: AdDisplaySettings): Promise<void> {
+  const db = getFirebaseClientDb();
+  if (!db) throw new Error('Firebase not initialized');
+  await setDoc(
+    doc(db, 'system_config', 'ad_settings'),
+    { ...settings, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
 }
 
 export async function deleteAdFromFirestore(id: string): Promise<void> {

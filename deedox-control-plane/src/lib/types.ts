@@ -76,17 +76,43 @@ export interface UserAccount {
   lastSeenAt: string;
 }
 
-export type AdPlacementZone = 'header' | 'footer' | 'sidebar' | 'marketplace' | 'roundtable';
+export type AdPlacementZone =
+  | 'desktop_header'
+  | 'desktop_footer'
+  | 'desktop_sidebar'
+  | 'desktop_marketplace'
+  | 'website_hero'
+  | 'website_footer'
+  | 'header'
+  | 'footer'
+  | 'sidebar'
+  | 'marketplace'
+  | 'roundtable';
+
+export interface AdDisplaySettings {
+  globalAdsEnabled: boolean;
+  hideForProUsers: boolean;
+  maxAdsPerPage: number;
+  scrollAdLimit: number;
+  autoRotateSeconds: number;
+  updatedAt?: string;
+}
 
 export interface AdCampaign {
   id: string;
   title: string;
   body: string;
+  description?: string;
   imageUrl: string;
+  thumbnailUrl?: string;
+  badgeText?: string;
   format: 'text_card' | 'image_banner';
   ctaLabel: string;
+  ctaText?: string;
   targetUrl: string;
   zone: AdPlacementZone;
+  placement?: string;
+  placements?: AdPlacementZone[];
   zones?: AdPlacementZone[];
   priority: number;
   active: boolean;
