@@ -8,6 +8,7 @@ import type { GlobalFlags } from '@/lib/types';
 import {
   subscribeToLiveUsers,
   subscribeToLiveOrdersCount,
+  subscribeToGlobalFlagsAdmin,
   syncGlobalFlagsToFirestore,
   type LiveUserAccount,
 } from '@/lib/firebaseClient';
@@ -45,6 +46,7 @@ interface OverviewData {
 export default function OverviewPage() {
   const { showToast } = useToast();
   const [data, setData] = useState<OverviewData | null>(null);
+  const [liveFlags, setLiveFlags] = useState<Partial<GlobalFlags>>({});
   const [liveUsers, setLiveUsers] = useState<LiveUserAccount[] | null>(null);
   const [liveOrdersCount, setLiveOrdersCount] = useState<number | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -66,28 +68,35 @@ export default function OverviewPage() {
       () => setLiveUsers(null)
     );
     const unsubOrders = subscribeToLiveOrdersCount((count) => setLiveOrdersCount(count));
+    const unsubFlags = subscribeToGlobalFlagsAdmin((f) => setLiveFlags(f));
     return () => {
       unsubUsers();
       unsubOrders();
+      unsubFlags();
     };
   }, [refreshTick]);
 
   const toggleFlag = async (key: keyof GlobalFlags, nextVal: boolean) => {
-    const res = await fetch('/api/v1/client-config', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [key]: nextVal }),
-    });
-    await syncGlobalFlagsToFirestore({ [key]: nextVal });
-    if (res.ok) {
-      await fetchOverview();
-      showToast('Saved & Synced');
-    } else {
+    setLiveFlags((prev) => ({ ...prev, [key]: nextVal }));
+    setData((prev) => (prev ? { ...prev, flags: { ...prev.flags, [key]: nextVal } } : prev));
+    try {
+      await syncGlobalFlagsToFirestore({ [key]: nextVal });
+      const res = await fetch('/api/v1/client-config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: nextVal }),
+      });
+      if (res.ok) {
+        showToast('Saved & Synced');
+      } else {
+        showToast('Synced to Firestore');
+      }
+    } catch {
       showToast('Failed to update flag', 'error');
     }
   };
 
-  const flags = data?.flags;
+  const flags = data?.flags ? { ...data.flags, ...liveFlags } : undefined;
   const baseKpis = data?.kpis;
   const kpis = baseKpis
     ? liveUsers

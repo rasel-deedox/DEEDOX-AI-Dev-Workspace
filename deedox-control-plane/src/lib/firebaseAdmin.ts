@@ -187,36 +187,51 @@ export function getDefaultDb(): LocalDbSchema {
   };
 }
 
+let memoryDbCache: LocalDbSchema | null = null;
+
 export function readLocalDb(): LocalDbSchema {
+  if (memoryDbCache) return memoryDbCache;
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(LOCAL_DB_PATH)) {
       const defaults = getDefaultDb();
-      fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(defaults, null, 2), 'utf-8');
+      try {
+        fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(defaults, null, 2), 'utf-8');
+      } catch {}
+      memoryDbCache = defaults;
       return defaults;
     }
     const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf-8');
     const parsed = JSON.parse(raw);
     const defaults = getDefaultDb();
-    return {
+    const resolved: LocalDbSchema = {
       ...defaults,
       ...parsed,
       flags: { ...defaults.flags, ...(parsed.flags || {}) },
       quotaRules: { ...defaults.quotaRules, ...(parsed.quotaRules || {}) },
       docsConfig: { ...defaults.docsConfig, ...(parsed.docsConfig || {}) },
     };
+    memoryDbCache = resolved;
+    return resolved;
   } catch {
-    return getDefaultDb();
+    const fallback = getDefaultDb();
+    memoryDbCache = fallback;
+    return fallback;
   }
 }
 
 export function writeLocalDb(next: LocalDbSchema): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  memoryDbCache = next;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(next, null, 2), 'utf-8');
+  } catch {
+    // Read-only filesystem on Vercel serverless; memoryDbCache holds updated state.
   }
-  fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(next, null, 2), 'utf-8');
 }
 
 export function updateLocalDb(mutator: (db: LocalDbSchema) => LocalDbSchema | void): LocalDbSchema {

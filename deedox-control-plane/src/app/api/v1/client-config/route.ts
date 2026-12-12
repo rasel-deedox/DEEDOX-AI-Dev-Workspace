@@ -13,7 +13,31 @@ export async function OPTIONS() {
 
 export async function GET() {
   const db = readLocalDb();
-  const { flags, quotaRules, docsConfig } = db;
+  const { quotaRules, docsConfig } = db;
+  let flags = { ...db.flags };
+
+  try {
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'deedox-ai-workspace';
+    const fsRes = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/system_config/global_flags`,
+      { cache: 'no-store' }
+    );
+    if (fsRes.ok) {
+      const fsJson = await fsRes.json();
+      const f = fsJson?.fields || {};
+      const boolVal = (k: string, cur: boolean | undefined) =>
+        f[k]?.booleanValue !== undefined ? Boolean(f[k].booleanValue) : cur;
+      flags = {
+        ...flags,
+        demoFeaturesEnabled: Boolean(boolVal('demoFeaturesEnabled', flags.demoFeaturesEnabled)),
+        monetizationEnforcement: Boolean(boolVal('monetizationEnforcement', flags.monetizationEnforcement)),
+        contextualAdsEnabled: Boolean(boolVal('contextualAdsEnabled', flags.contextualAdsEnabled)),
+        autoApprovePurchases: boolVal('autoApprovePurchases', flags.autoApprovePurchases ?? true),
+      };
+    }
+  } catch {
+    // Fallback to local flags if Firestore REST unreachable
+  }
 
   // Strictly sanitized public payload: NEVER expose API keys, admin PINs, or demo passwords
   const now = new Date();

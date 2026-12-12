@@ -305,6 +305,22 @@ export async function updateFirestoreUser(
   );
 }
 
+export function subscribeToGlobalFlagsAdmin(
+  onFlags: (flags: Partial<GlobalFlags>) => void
+): () => void {
+  const db = getFirebaseClientDb();
+  if (!db) return () => {};
+  return onSnapshot(
+    doc(db, 'system_config', 'global_flags'),
+    (snap) => {
+      if (snap.exists()) {
+        onFlags(snap.data() as Partial<GlobalFlags>);
+      }
+    },
+    () => {}
+  );
+}
+
 export async function syncGlobalFlagsToFirestore(flags: Partial<GlobalFlags>): Promise<void> {
   const db = getFirebaseClientDb();
   if (!db) return;
