@@ -23,6 +23,7 @@ import {
   resendVerificationEmail,
   sendBrandedOtpEmail,
   verifyBrandedOtpCode,
+  signInWithJudgeDemo,
   signOutAccount,
 } from '../services/firebaseAuthService';
 
@@ -40,6 +41,7 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
     authUser,
     setAuthUser,
     simulatedTier,
+    demoFeaturesEnabled,
   } = useMonetization();
 
   const [step, setStep] = useState<'welcome' | 'auth'>('auth');
@@ -211,6 +213,21 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
       closeAuthModal();
     } catch (err: any) {
       setError(err?.message || 'OTP verification failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleJudgeDemoLogin = async (tier: 'pro' | 'free') => {
+    setError(null);
+    setInfoMsg(null);
+    setLoading(true);
+    try {
+      const profile = await signInWithJudgeDemo(tier);
+      setAuthUser(profile);
+      closeAuthModal();
+    } catch (err: any) {
+      setError(err?.message || 'Judge demo sign-in failed');
     } finally {
       setLoading(false);
     }
@@ -617,6 +634,39 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
             {error && (
               <div className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-2.5 py-1.5">
                 {error}
+              </div>
+            )}
+
+            {demoFeaturesEnabled && (
+              <div className={`p-3 rounded-xl border space-y-2 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0A0A0F] border-white/[0.08]'}`}>
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#8A8F98]">
+                  <span>Hackathon Judge Demo Accounts</span>
+                  <span className="text-[#70E000]">1-Click Access</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleJudgeDemoLogin('pro')}
+                    className="px-2.5 py-2 rounded-lg border border-[#70E000]/35 bg-[#70E000]/10 text-[#70E000] text-[11px] font-bold hover:bg-[#70E000]/15 text-left"
+                  >
+                    <div>Judge Demo (PRO)</div>
+                    <div className="text-[9.5px] font-mono opacity-80 truncate">judge.pro@deedox.site</div>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleJudgeDemoLogin('free')}
+                    className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold text-left ${
+                      isLight
+                        ? 'border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100'
+                        : 'border-white/10 bg-white/[0.04] text-[#EDEDED] hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    <div>Judge Demo (FREE)</div>
+                    <div className="text-[9.5px] font-mono opacity-75 truncate">judge.free@deedox.site</div>
+                  </button>
+                </div>
               </div>
             )}
 

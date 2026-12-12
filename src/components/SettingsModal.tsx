@@ -63,6 +63,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setAuthUser,
     openAuthModal,
     openCheckoutModal,
+    demoFeaturesEnabled,
     syncHealth,
     forceSyncNow,
   } = useMonetization();
@@ -626,11 +627,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="text-[10px] font-mono text-[#686870] truncate">UID: {authUser.uid}</div>
                     </div>
                   </div>
-                  <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[10px] font-mono ${
-                    syncHealth.connected
-                      ? 'bg-[#70E000]/10 border-[#70E000]/25 text-[#70E000]'
-                      : 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-                  }`}>
+                  <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[10px] font-mono ${syncHealth.connected
+                    ? 'bg-[#70E000]/10 border-[#70E000]/25 text-[#70E000]'
+                    : 'bg-amber-500/10 border-amber-500/25 text-amber-400'
+                    }`}>
                     <span className="truncate">
                       {syncHealth.connected
                         ? `Firestore Connected | Last Synced: ${syncHealth.lastSyncedAt ? new Date(syncHealth.lastSyncedAt).toLocaleTimeString() : 'Just now'}`
@@ -699,7 +699,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
             </div>
 
-            {/* Investor & Judge Demo Controls (Default: 100% OFF) */}
+            {/* Investor & Judge Demo Controls (Controlled by Admin demoFeaturesEnabled) */}
+            {demoFeaturesEnabled && (
             <div className={`pt-3 border-t space-y-3 ${isLight ? 'border-zinc-200' : 'border-white/[0.06]'}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
@@ -876,6 +877,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
               </div>
             </div>
+            )}
 
             <div className={`pt-2 border-t flex items-center space-x-2 text-[10px] ${isLight ? 'border-zinc-200 text-zinc-500' : 'border-white/[0.06] text-[#8A8F98]'
               }`}>

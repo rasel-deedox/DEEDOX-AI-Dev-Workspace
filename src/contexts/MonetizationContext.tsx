@@ -80,6 +80,7 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   closeCheckoutModal: () => void;
   shouldShowAds: boolean;
   isProUnlocked: boolean;
+  demoFeaturesEnabled: boolean;
   syncHealth: SyncHealthState;
   forceSyncNow: () => Promise<void>;
 }
@@ -152,6 +153,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
   const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
+  const [demoFeaturesEnabled, setDemoFeaturesEnabled] = useState<boolean>(true);
   const [syncHealth, setSyncHealth] = useState<SyncHealthState>({
     connected: false,
     lastSyncedAt: null,
@@ -180,6 +182,15 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Phase 2 & 4: Real-time Firestore onSnapshot listener, session sync, 60s heartbeat, and global flags
   useEffect(() => {
+    fetch('https://deedox-control-plane.vercel.app/api/v1/client-config', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg?.flags && typeof cfg.flags.demoFeaturesEnabled === 'boolean') {
+          setDemoFeaturesEnabled(cfg.flags.demoFeaturesEnabled);
+        }
+      })
+      .catch(() => {});
+
     const unsubAuth = attachAuthSessionSync((syncedProfile) => {
       setSyncHealth({ connected: true, lastSyncedAt: new Date().toISOString(), lastError: null });
       setState((prev) => ({
@@ -192,6 +203,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const unsubFlags = subscribeToGlobalFlags(
       (flags) => {
         setSyncHealth((prev) => ({ ...prev, connected: true, lastSyncedAt: new Date().toISOString() }));
+        if (typeof flags.demoFeaturesEnabled === 'boolean') {
+          setDemoFeaturesEnabled(flags.demoFeaturesEnabled);
+        }
         setState((prev) => ({
           ...prev,
           isMonetizationEnabled:
@@ -466,6 +480,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         closeCheckoutModal,
         shouldShowAds,
         isProUnlocked,
+        demoFeaturesEnabled,
         syncHealth,
         forceSyncNow,
       }}

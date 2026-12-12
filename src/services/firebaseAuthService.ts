@@ -421,15 +421,63 @@ export async function checkEmailVerifiedAndSync(): Promise<AuthUserProfile> {
   );
 }
 
+export async function signInWithJudgeDemo(tier: 'pro' | 'free'): Promise<AuthUserProfile> {
+  const isPro = tier === 'pro';
+  const uid = isPro ? 'judge-demo-pro-2026' : 'judge-demo-free-2026';
+  const email = isPro ? 'judge.pro@deedox.site' : 'judge.free@deedox.site';
+  const displayName = isPro ? 'Hackathon Judge (PRO)' : 'Hackathon Judge (FREE)';
+  const now = new Date().toISOString();
+
+  const profile: AuthUserProfile = {
+    uid,
+    email,
+    displayName,
+    photoURL: '',
+    plan: tier,
+    status: 'active',
+    subscriptionStatus: isPro ? 'active' : 'none',
+    isJudgeDemo: true,
+    passkeyToken: `pk_judge_${tier}_2026`,
+    syncMode: navigator.onLine ? 'online' : 'offline',
+    updatedAt: now,
+  };
+
+  try {
+    await fetch(`${CONTROL_PLANE_URL}/api/v1/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderId: `demo-${tier}-${Date.now()}`,
+        uid,
+        email,
+        displayName,
+        planPurchased: tier,
+        amount: isPro ? '$12.00' : '$0.00',
+        paymentMethod: 'Judge Demo Account',
+      }),
+    });
+  } catch {
+    // Offline fallback is fine
+  }
+
+  return profile;
+}
+
 export async function signInWithEmailPassword(
   emailInput: string,
   password: string
 ): Promise<AuthUserProfile> {
+  const email = emailInput.trim().toLowerCase();
+  if (email === 'judge.pro@deedox.site' && password === 'DeedoxPro2026!') {
+    return signInWithJudgeDemo('pro');
+  }
+  if (email === 'judge.free@deedox.site' && password === 'DeedoxFree2026!') {
+    return signInWithJudgeDemo('free');
+  }
   const services = getFirebaseServices();
   if (!services) {
     throw new Error('Firebase configuration is missing.');
   }
-  const email = emailInput.trim().toLowerCase();
   const cred = await signInWithEmailAndPassword(services.auth, email, password);
   if (!cred.user.emailVerified) {
     await sendEmailVerification(cred.user);
