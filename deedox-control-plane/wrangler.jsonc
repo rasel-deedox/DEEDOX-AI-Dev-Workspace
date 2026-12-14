@@ -14,6 +14,12 @@
                  "NEXT_PUBLIC_ADMIN_EMAILS":  "rasel@deedox.site,deedoxteam@gmail.com,deedox.lab@gmail.com,galaxy.ox.ck@gmail.com",
                  "NEXT_PUBLIC_FIREBASE_API_KEY":  "AIzaSyAPO3XhdWboed5RXvE2rUfdSk676d70nZQ"
              },
+    "kv_namespaces":  [
+                          {
+                              "binding":  "DEEDOX_KV",
+                              "id":  "b9f23afcc30e4de8a2e78e9d86cd9445"
+                          }
+                      ],
     "assets":  {
                    "binding":  "ASSETS",
                    "directory":  ".open-next/assets"

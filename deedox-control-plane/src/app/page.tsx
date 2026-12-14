@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { AdminGuard } from '@/components/AdminGuard';
+import { AdminSecurityPanel } from '@/components/AdminSecurityPanel';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useToast } from '@/components/ToastProvider';
 import type { GlobalFlags } from '@/lib/types';
@@ -391,6 +392,9 @@ export default function OverviewPage() {
             </div>
           </div>
         </div>
+
+        {/* Admin Security & Credentials */}
+        <AdminSecurityPanel />
       </div>
     </AdminGuard>
   );

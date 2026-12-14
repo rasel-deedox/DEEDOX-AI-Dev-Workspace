@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { verifyAdminIdAndPassword, verifyMasterPin } from '@/lib/adminAuthStore';
 
 const COOKIE_NAME = 'deedox_admin_session';
 
@@ -9,10 +10,6 @@ function getWhitelistedEmails(): string[] {
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-}
-
-function getMasterPin(): string {
-  return process.env.ADMIN_MASTER_PIN || '202600';
 }
 
 export async function GET() {
@@ -35,16 +32,34 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { mode, pin, email } = body as {
-      mode: 'pin' | 'google';
+    const { mode, adminId, password, pin, email } = body as {
+      mode: 'credentials' | 'pin' | 'google';
+      adminId?: string;
+      password?: string;
       pin?: string;
       email?: string;
     };
 
     let adminEmail = '';
 
-    if (mode === 'pin') {
-      if (!pin || pin.trim() !== getMasterPin()) {
+    if (mode === 'credentials') {
+      if (!adminId || !password) {
+        return NextResponse.json(
+          { error: 'Admin ID and Password are required' },
+          { status: 400 }
+        );
+      }
+      const valid = await verifyAdminIdAndPassword(adminId, password);
+      if (!valid) {
+        return NextResponse.json(
+          { error: 'Invalid Admin ID or Password' },
+          { status: 401 }
+        );
+      }
+      adminEmail = getWhitelistedEmails()[0] || 'rasel@deedox.site';
+    } else if (mode === 'pin') {
+      const valid = await verifyMasterPin(pin || '');
+      if (!valid) {
         return NextResponse.json({ error: 'Invalid Master Admin PIN' }, { status: 401 });
       }
       adminEmail = getWhitelistedEmails()[0] || 'rasel@deedox.site';
