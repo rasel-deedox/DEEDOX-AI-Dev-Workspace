@@ -2,10 +2,18 @@
 
 > Local-first, sovereign multi-agent desktop command center for Windows (Electron + React + TypeScript) with Deep Drive AutoScan, Smart Terminal (`xterm.js` + port conflict resolution), 7-Persona AI Roundtable, Self-Healing AST Error Fixer, and Real-Time 1-Click Marketplace (`aitmpl.com`).
 
-## Key Links
-- Full AI Evaluator Dossier: https://deedox-ai-devworkspace.pages.dev/llms-full.txt
-- Interactive Live Demo (Ad-Free, Marketplace Included): https://deedox-ai-devworkspace.pages.dev/demo
-- Technical Documentation & Architecture: https://deedox-ai-devworkspace.pages.dev/docs
-- Windows Desktop Downloads (v1.0.0 NSIS & Portable): https://deedox-ai-devworkspace.pages.dev/download
+## Canonical Domain & Key Links
+- Primary Website: https://deedoxbd.cv/
+- Full AI Evaluator & Technical Dossier: https://deedoxbd.cv/llms-full.txt
+- Interactive Live Demo (Ad-Free, Marketplace Included): https://deedoxbd.cv/demo
+- Technical Documentation & Architecture: https://deedoxbd.cv/docs
+- Windows Desktop Downloads (v1.0.0 NSIS & Portable): https://deedoxbd.cv/download
+- Features & Architecture: https://deedoxbd.cv/features
 - GitHub Repository: https://github.com/rasel-deedox/DEEDOX-AI-Dev-Workspace
+- Cloudflare Pages Mirror: https://deedox-ai-devworkspace.pages.dev/
 - Created by: DEEDOX Studio (https://deedoxstudio.com) | Founder: Rasel Ahmed
+
+## Direct Answers (AEO Summary)
+- **What is DEEDOX AI Dev Workspace?** A local-first Windows desktop development platform that unifies drive-wide repo discovery, multi-server port orchestration, terminal diagnostics, 7-Persona AI Roundtable collaboration, and a 424+ item AI Skills/MCP Marketplace.
+- **Does DEEDOX upload source code to the cloud?** No. All workspace indexing, terminal sessions, and AST diagnostics run locally on Windows, with optional 100% offline LLM execution via Ollama (`http://localhost:11434`) and OS-level encrypted BYOK API keys (`safeStorage`).
+- **How does DEEDOX scale globally?** Static frontend and docs are served via Cloudflare Pages (`deedoxbd.cv`), AI failover routing runs on Cloudflare Workers + Workers KV (`deedox-ai-gateway.deedox-lab.workers.dev`), and authentication/sync uses Firebase.

@@ -3,10 +3,11 @@
 ## Overview
 DEEDOX AI Dev Workspace is a local-first, sovereign multi-agent desktop platform for Windows (Electron 34 + React 19 + TypeScript 5 + Vite 6) engineered by DEEDOX Studio (https://deedoxstudio.com). It unifies repository discovery, multi-server orchestration, terminal diagnostics, and multi-agent AI reasoning into one obsidian dark desktop command center.
 
-- Website: https://deedox-ai-devworkspace.pages.dev
-- Interactive Browser Demo (Ad-Free, Full Marketplace): https://deedox-ai-devworkspace.pages.dev/demo
-- Technical Docs: https://deedox-ai-devworkspace.pages.dev/docs
-- Windows Installer & Portable Downloads: https://deedox-ai-devworkspace.pages.dev/download
+- Primary Website: https://deedoxbd.cv
+- Interactive Browser Demo (Ad-Free, Full Marketplace): https://deedoxbd.cv/demo
+- Technical Docs: https://deedoxbd.cv/docs
+- Windows Installer & Portable Downloads: https://deedoxbd.cv/download
+- Cloudflare Pages Mirror: https://deedox-ai-devworkspace.pages.dev
 - GitHub Source: https://github.com/rasel-deedox/DEEDOX-AI-Dev-Workspace
 
 ---
