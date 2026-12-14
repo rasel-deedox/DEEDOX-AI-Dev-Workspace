@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { readLocalDb, updateLocalDb } from '@/lib/firebaseAdmin';
 
 const CORS_HEADERS = {
@@ -13,8 +14,25 @@ export async function OPTIONS() {
 
 export async function GET() {
   const db = readLocalDb();
-  const { quotaRules, docsConfig } = db;
+  const { quotaRules } = db;
+  let docsConfig = db.docsConfig;
   let flags = { ...db.flags };
+
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    const env = ctx?.env as Record<string, any> | undefined;
+    if (env?.DEEDOX_KV && typeof env.DEEDOX_KV.get === 'function') {
+      const savedDocs = await env.DEEDOX_KV.get('DOCS_CONTROL_V1', 'json');
+      if (savedDocs?.flags) {
+        flags = { ...flags, ...savedDocs.flags };
+      }
+      if (savedDocs?.docsConfig) {
+        docsConfig = savedDocs.docsConfig;
+      }
+    }
+  } catch {
+    // Ignore outside Cloudflare context
+  }
 
   try {
     const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'deedox-ai-workspace';

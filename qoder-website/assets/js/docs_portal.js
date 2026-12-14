@@ -373,6 +373,49 @@
         URL.revokeObjectURL(url);
       });
     }
+
+    var shareBtn = document.getElementById('copyShareLinkBtn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', function () {
+        var shareUrl = window.location.href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(function () {
+            var orig = shareBtn.textContent;
+            shareBtn.textContent = 'Copied Link!';
+            setTimeout(function () {
+              shareBtn.textContent = orig;
+            }, 1800);
+          });
+        }
+      });
+    }
+  }
+
+  function syncFromControlPlane() {
+    var cfg = loadConfig();
+    if (cfg.overrideMode && cfg.overrideMode !== 'none') {
+      return;
+    }
+    fetch('https://deedox-control-plane.deedox-lab.workers.dev/api/v1/client-config', {
+      cache: 'no-store'
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.flags) return;
+        var current = loadConfig();
+        if (current.overrideMode && current.overrideMode !== 'none') return;
+        current.visible = data.flags.docsPublicVisible !== false;
+        if (data.flags.docsScheduleStart && data.flags.docsScheduleEnd) {
+          current.scheduleEnabled = true;
+          current.startDateTime = data.flags.docsScheduleStart;
+          current.endDateTime = data.flags.docsScheduleEnd;
+        }
+        saveConfig(current);
+        renderAccessState();
+      })
+      .catch(function () {
+        // Keep local config if offline
+      });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -380,5 +423,6 @@
     initAdminEvents();
     initSearchAndNav();
     initExports();
+    syncFromControlPlane();
   });
 })();
