@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import type { WorkspaceCategory, ProjectConfig, ProjectRuntime, MiniApp } from '../types';
 import { AgentMiniature } from './AgentMiniature';
-import { useMonetization } from '../contexts/MonetizationContext';
+import { IS_WEB_DEMO, useMonetization } from '../contexts/MonetizationContext';
 import { DeedoxSponsorSlot } from './DeedoxSponsorSlot';
 import { GoogleIcon } from './GoogleIcon';
 import appLogo from '../assets/logo.png';
@@ -434,7 +434,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Contextual DEEDOX Demo Ad (Rendered ONLY when Demo Ads ON & Free Tier) */}
       <DeedoxSponsorSlot variant="sidebar" currentTheme={currentTheme} />
 
-      {/* Monetization & Subscription Pill (Always accessible for Upgrade / Plans) */}
+      {/* Monetization & Subscription Pill (Hidden in clean Website Live Demo) */}
+      {!IS_WEB_DEMO && (
       <div className="px-2 pb-2">
           {simulatedTier === 'free' ? (
             <div className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
@@ -475,6 +476,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           )}
       </div>
+      )}
 
       {/* Bottom-Left Account Profile Widget */}
       <div className="px-2 pb-2">

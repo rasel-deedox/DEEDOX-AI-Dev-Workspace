@@ -195,34 +195,40 @@ export async function callUnifiedAIWithFailover(params: {
     }
   }
 
-  // Try DEEDOX Control Plane AI Fallback Gateway if online
-  try {
-    const gwRes = await fetch('https://deedox-control-plane.vercel.app/api/v1/ai/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: params.messages,
-        temperature: temp,
-        max_tokens: maxTokens,
-      }),
-      signal: AbortSignal.timeout(25000),
-    });
-    if (gwRes.ok) {
-      const gwData = await gwRes.json();
-      const gwContent =
-        gwData?.choices?.[0]?.message?.content ||
-        gwData?.reply ||
-        gwData?.content;
-      if (gwContent) {
-        return {
-          content: String(gwContent),
-          providerUsed: gwData?.provider || 'deedox-control-plane',
-          modelUsed: gwData?.model || 'openrouter/free',
-        };
+  // Try DEEDOX Control Plane AI Fallback Gateway (Cloudflare primary, Vercel backup)
+  const gatewayUrls = [
+    'https://deedox-control-plane.deedox-lab.workers.dev/api/v1/ai/chat',
+    'https://deedox-control-plane.vercel.app/api/v1/ai/chat',
+  ];
+  for (const gwUrl of gatewayUrls) {
+    try {
+      const gwRes = await fetch(gwUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: params.messages,
+          temperature: temp,
+          max_tokens: maxTokens,
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (gwRes.ok) {
+        const gwData = await gwRes.json();
+        const gwContent =
+          gwData?.choices?.[0]?.message?.content ||
+          gwData?.reply ||
+          gwData?.content;
+        if (gwContent) {
+          return {
+            content: String(gwContent),
+            providerUsed: gwData?.provider || 'deedox-control-plane',
+            modelUsed: gwData?.model || 'openrouter/free',
+          };
+        }
       }
+    } catch {
+      // Try next gateway
     }
-  } catch {
-    // Offline or gateway unconfigured
   }
 
   // Final local offline fallback: Local Ollama auto-detect

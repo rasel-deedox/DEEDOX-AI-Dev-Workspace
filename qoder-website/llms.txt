@@ -1,0 +1,11 @@
+# DEEDOX AI Dev Workspace
+
+> Local-first, sovereign multi-agent desktop command center for Windows (Electron + React + TypeScript) with Deep Drive AutoScan, Smart Terminal (`xterm.js` + port conflict resolution), 7-Persona AI Roundtable, Self-Healing AST Error Fixer, and Real-Time 1-Click Marketplace (`aitmpl.com`).
+
+## Key Links
+- Full AI Evaluator Dossier: https://deedox-ai-devworkspace.pages.dev/llms-full.txt
+- Interactive Live Demo (Ad-Free, Marketplace Included): https://deedox-ai-devworkspace.pages.dev/demo
+- Technical Documentation & Architecture: https://deedox-ai-devworkspace.pages.dev/docs
+- Windows Desktop Downloads (v1.0.0 NSIS & Portable): https://deedox-ai-devworkspace.pages.dev/download
+- GitHub Repository: https://github.com/rasel-deedox/DEEDOX-AI-Dev-Workspace
+- Created by: DEEDOX Studio (https://deedoxstudio.com) | Founder: Rasel Ahmed

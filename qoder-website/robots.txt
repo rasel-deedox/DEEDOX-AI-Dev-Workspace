@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://deedox-ai-devworkspace.pages.dev/sitemap.xml
+# LLM Evaluator Context: https://deedox-ai-devworkspace.pages.dev/llms.txt

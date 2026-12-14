@@ -21,6 +21,12 @@ import {
 
 export type SimulatedTier = 'free' | 'pro' | 'team';
 
+export const IS_WEB_DEMO =
+  import.meta.env.VITE_WEB_DEMO === 'true' ||
+  (typeof window !== 'undefined' &&
+    !(window as any).electronAPI &&
+    window.location.pathname.includes('/app-demo'));
+
 export interface CustomSponsorAd {
   enabled: boolean;
   brand: string;
@@ -428,6 +434,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const openBillingModal = useCallback((reason?: string) => {
+    if (IS_WEB_DEMO) return;
     setBillingReason(reason || null);
     setIsBillingModalOpen(true);
   }, []);
@@ -454,6 +461,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Phase 3: Mandatory Gmail/OTP Login before Checkout
   const openCheckoutModal = useCallback(
     (target: Omit<CheckoutTarget, 'isOpen'>) => {
+      if (IS_WEB_DEMO) return;
       if (!state.authUser) {
         setPendingCheckoutTarget(target);
         setAuthPromptReason('Sign in with your Gmail account to purchase and activate Pro.');
@@ -491,15 +499,16 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const isPaidUser = state.simulatedTier === 'pro' || state.simulatedTier === 'team';
   const shouldShowAds =
+    !IS_WEB_DEMO &&
     adSettings.globalAdsEnabled &&
     (state.isDemoAdsEnabled || liveAds.length > 0) &&
     (!adSettings.hideForProUsers || !isPaidUser);
 
   const isProUnlocked =
-    !state.isMonetizationEnabled || state.simulatedTier === 'pro' || state.simulatedTier === 'team';
+    IS_WEB_DEMO || !state.isMonetizationEnabled || state.simulatedTier === 'pro' || state.simulatedTier === 'team';
 
   const canLaunchProject =
-    !state.isMonetizationEnabled || state.simulatedTier !== 'free' || state.projectRunCount < MAX_FREE_RUNS;
+    IS_WEB_DEMO || !state.isMonetizationEnabled || state.simulatedTier !== 'free' || state.projectRunCount < MAX_FREE_RUNS;
 
   const isBanned = state.authUser?.status === 'banned';
 

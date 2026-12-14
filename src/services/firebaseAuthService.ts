@@ -28,7 +28,7 @@ export const GOOGLE_WEB_CLIENT_ID =
 
 export const CONTROL_PLANE_URL =
   import.meta.env.VITE_CONTROL_PLANE_URL ||
-  'https://deedox-control-plane.vercel.app';
+  'https://deedox-control-plane.deedox-lab.workers.dev';
 
 export async function triggerWelcomeEmail(
   uid: string,
