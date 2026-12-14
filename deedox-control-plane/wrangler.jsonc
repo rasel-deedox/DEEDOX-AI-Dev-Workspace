@@ -1,0 +1,22 @@
+{
+    "main":  ".open-next/worker.js",
+    "name":  "deedox-control-plane",
+    "compatibility_date":  "2025-12-01",
+    "compatibility_flags":  [
+                                "nodejs_compat",
+                                "global_fetch_strictly_public"
+                            ],
+    "vars":  {
+                 "NEXT_PUBLIC_FIREBASE_APP_ID":  "1:272069557271:web:584be90e63301ce74df052",
+                 "NEXT_PUBLIC_FIREBASE_PROJECT_ID":  "deedox-ai-workspace",
+                 "CLOUDFLARE_GATEWAY_URL":  "https://deedox-ai-gateway.deedox-lab.workers.dev",
+                 "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN":  "deedox-ai-workspace.firebaseapp.com",
+                 "NEXT_PUBLIC_ADMIN_EMAILS":  "rasel@deedox.site,deedoxteam@gmail.com,deedox.lab@gmail.com,galaxy.ox.ck@gmail.com",
+                 "NEXT_PUBLIC_FIREBASE_API_KEY":  "AIzaSyAPO3XhdWboed5RXvE2rUfdSk676d70nZQ"
+             },
+    "assets":  {
+                   "binding":  "ASSETS",
+                   "directory":  ".open-next/assets"
+               },
+    "$schema":  "node_modules/wrangler/config-schema.json"
+}
