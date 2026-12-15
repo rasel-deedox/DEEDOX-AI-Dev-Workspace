@@ -255,7 +255,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <a
                 href="https://openrouter.ai/keys"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[10px] text-[#C8C8CC] hover:text-white underline font-medium"
               >
                 Get Free API Key
