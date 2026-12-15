@@ -24,8 +24,8 @@ import { MonetizationProvider, useMonetization } from './contexts/MonetizationCo
 import { WorkspaceErrorBoundary } from './components/WorkspaceErrorBoundary';
 import { signOutAccount } from './services/firebaseAuthService';
 import { FolderPlus } from 'lucide-react';
-import type { 
-  ProjectConfig, WorkspaceCategory, WorkspaceTab, 
+import type {
+  ProjectConfig, WorkspaceCategory, WorkspaceTab,
   ProjectRuntime, TerminalLog, AppSettings, AIErrorAnalysis, GitHubRepo, MiniApp, PcAppConfig, PersonalAIAgentConfig
 } from './types';
 
@@ -76,12 +76,20 @@ export const App: React.FC = () => {
           terminalFontSize: 13,
           glassmorphismBlur: 20,
           autoOpenUrlOnDetection: true,
-          theme: (parsed.theme === 'soft-light' ? 'soft-light' : 'nova-dark') as any,
+          theme: (
+            typeof window !== 'undefined' && !(window as any).electronAPI
+              ? localStorage.getItem('devworkspace_demo_theme') === 'light'
+                ? 'soft-light'
+                : 'nova-dark'
+              : parsed.theme === 'soft-light'
+                ? 'soft-light'
+                : 'nova-dark'
+          ) as any,
           windowControlsStyle: parsed.windowControlsStyle || 'macos',
           ...parsed,
         };
       }
-    } catch (_) {}
+    } catch (_) { }
     return {
       openRouterApiKey: '',
       openRouterModel: 'openrouter/free',
@@ -91,7 +99,13 @@ export const App: React.FC = () => {
       terminalFontSize: 13,
       glassmorphismBlur: 20,
       autoOpenUrlOnDetection: true,
-      theme: 'nova-dark',
+      theme: (
+        typeof window !== 'undefined' && !(window as any).electronAPI
+          ? localStorage.getItem('devworkspace_demo_theme') === 'light'
+            ? 'soft-light'
+            : 'nova-dark'
+          : 'nova-dark'
+      ) as any,
       windowControlsStyle: 'macos',
     };
   });
@@ -105,7 +119,7 @@ export const App: React.FC = () => {
     setSettings(updated);
     try {
       localStorage.setItem('devworkspace_settings', JSON.stringify(updated));
-    } catch (_) {}
+    } catch (_) { }
     window.electronAPI?.saveSettings(updated);
   };
 
@@ -206,7 +220,7 @@ export const App: React.FC = () => {
                     if (detected?.icon) {
                       return { id: p.id, icon: detected.icon };
                     }
-                  } catch (_) {}
+                  } catch (_) { }
                   return null;
                 })
               ).then((resolved) => {
@@ -292,7 +306,7 @@ export const App: React.FC = () => {
                         return updated;
                       });
                     }
-                  }).catch(() => {});
+                  }).catch(() => { });
                 } else if (window.electronAPI?.getFileIcon) {
                   appsNeedingHeal.forEach((appItem) => {
                     window.electronAPI!.getFileIcon!(appItem.path).then((realIcon) => {
@@ -303,7 +317,7 @@ export const App: React.FC = () => {
                           return updated;
                         });
                       }
-                    }).catch(() => {});
+                    }).catch(() => { });
                   });
                 }
               }
@@ -483,7 +497,7 @@ export const App: React.FC = () => {
         try {
           const rawP = localStorage.getItem('devworkspace_projects');
           if (rawP) savedProjects = JSON.parse(rawP);
-        } catch (_) {}
+        } catch (_) { }
 
         if (savedProjects && Array.isArray(savedProjects) && savedProjects.length > 0) {
           setProjects(savedProjects);
@@ -540,7 +554,7 @@ export const App: React.FC = () => {
         try {
           const rawM = localStorage.getItem('devworkspace_miniapps');
           if (rawM) savedMiniApps = JSON.parse(rawM);
-        } catch (_) {}
+        } catch (_) { }
 
         if (savedMiniApps && Array.isArray(savedMiniApps) && savedMiniApps.length > 0) {
           setMiniApps(savedMiniApps);
@@ -611,97 +625,97 @@ export const App: React.FC = () => {
           ]);
         }
         setPcApps([
-            {
-              id: 'pcapp-vscode',
-              name: 'Visual Studio Code',
-              path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
-              icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg',
-              category: 'code',
-              description: 'Code editing redefined',
-              isFavorite: true,
-              launchCount: 0,
-              createdAt: Date.now() - 50000,
-            },
-            {
-              id: 'pcapp-chrome',
-              name: 'Google Chrome',
-              path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-              icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/chrome/chrome-original.svg',
-              category: 'browser',
-              description: 'Fast, secure web browser',
-              isFavorite: true,
-              launchCount: 0,
-              createdAt: Date.now() - 40000,
-            },
-            {
-              id: 'pcapp-git',
-              name: 'Git Bash',
-              path: 'C:\\Program Files\\Git\\git-bash.exe',
-              icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg',
-              category: 'code',
-              description: 'Git distributed version control',
-              isFavorite: true,
-              launchCount: 0,
-              createdAt: Date.now() - 35000,
-            },
-            {
-              id: 'pcapp-discord',
-              name: 'Discord',
-              path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Discord\\Update.exe',
-              icon: 'https://cdn.simpleicons.org/discord/5865F2',
-              category: 'productivity',
-              description: 'Voice, video and text chat',
-              isFavorite: false,
-              launchCount: 0,
-              createdAt: Date.now() - 32000,
-            },
-            {
-              id: 'pcapp-figma',
-              name: 'Figma',
-              path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Figma\\Figma.exe',
-              icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/figma/figma-original.svg',
-              category: 'design',
-              description: 'Interface design tool',
-              isFavorite: false,
-              launchCount: 0,
-              createdAt: Date.now() - 31000,
-            },
-            {
-              id: 'pcapp-terminal',
-              name: 'Windows Terminal',
-              path: 'wt',
-              icon: 'https://cdn.simpleicons.org/windowsterminal/4D4D4D',
-              category: 'utilities',
-              description: 'Command line terminal',
-              isFavorite: false,
-              launchCount: 0,
-              createdAt: Date.now() - 30000,
-            },
-            {
-              id: 'pcapp-steam',
-              name: 'Steam',
-              path: 'C:\\Program Files (x86)\\Steam\\steam.exe',
-              icon: 'https://cdn.simpleicons.org/steam/white',
-              category: 'games',
-              description: 'Ultimate entertainment platform',
-              isFavorite: false,
-              launchCount: 0,
-              createdAt: Date.now() - 28000,
-            },
-            {
-              id: 'pcapp-postman',
-              name: 'Postman',
-              path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Postman\\Postman.exe',
-              icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postman/postman-original.svg',
-              category: 'code',
-              description: 'API development and testing',
-              isFavorite: false,
-              launchCount: 0,
-              createdAt: Date.now() - 25000,
-            },
-          ]);
-        }
-      };
+          {
+            id: 'pcapp-vscode',
+            name: 'Visual Studio Code',
+            path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
+            icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg',
+            category: 'code',
+            description: 'Code editing redefined',
+            isFavorite: true,
+            launchCount: 0,
+            createdAt: Date.now() - 50000,
+          },
+          {
+            id: 'pcapp-chrome',
+            name: 'Google Chrome',
+            path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+            icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/chrome/chrome-original.svg',
+            category: 'browser',
+            description: 'Fast, secure web browser',
+            isFavorite: true,
+            launchCount: 0,
+            createdAt: Date.now() - 40000,
+          },
+          {
+            id: 'pcapp-git',
+            name: 'Git Bash',
+            path: 'C:\\Program Files\\Git\\git-bash.exe',
+            icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg',
+            category: 'code',
+            description: 'Git distributed version control',
+            isFavorite: true,
+            launchCount: 0,
+            createdAt: Date.now() - 35000,
+          },
+          {
+            id: 'pcapp-discord',
+            name: 'Discord',
+            path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Discord\\Update.exe',
+            icon: 'https://cdn.simpleicons.org/discord/5865F2',
+            category: 'productivity',
+            description: 'Voice, video and text chat',
+            isFavorite: false,
+            launchCount: 0,
+            createdAt: Date.now() - 32000,
+          },
+          {
+            id: 'pcapp-figma',
+            name: 'Figma',
+            path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Figma\\Figma.exe',
+            icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/figma/figma-original.svg',
+            category: 'design',
+            description: 'Interface design tool',
+            isFavorite: false,
+            launchCount: 0,
+            createdAt: Date.now() - 31000,
+          },
+          {
+            id: 'pcapp-terminal',
+            name: 'Windows Terminal',
+            path: 'wt',
+            icon: 'https://cdn.simpleicons.org/windowsterminal/4D4D4D',
+            category: 'utilities',
+            description: 'Command line terminal',
+            isFavorite: false,
+            launchCount: 0,
+            createdAt: Date.now() - 30000,
+          },
+          {
+            id: 'pcapp-steam',
+            name: 'Steam',
+            path: 'C:\\Program Files (x86)\\Steam\\steam.exe',
+            icon: 'https://cdn.simpleicons.org/steam/white',
+            category: 'games',
+            description: 'Ultimate entertainment platform',
+            isFavorite: false,
+            launchCount: 0,
+            createdAt: Date.now() - 28000,
+          },
+          {
+            id: 'pcapp-postman',
+            name: 'Postman',
+            path: 'C:\\Users\\ASUS TUF\\AppData\\Local\\Postman\\Postman.exe',
+            icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postman/postman-original.svg',
+            category: 'code',
+            description: 'API development and testing',
+            isFavorite: false,
+            launchCount: 0,
+            createdAt: Date.now() - 25000,
+          },
+        ]);
+      }
+    };
 
     loadInitialData();
   }, []);
@@ -782,10 +796,10 @@ export const App: React.FC = () => {
     // 4. Store updated listener (for auto-healed icons or updates from main process)
     const unsubStore = window.electronAPI.onStoreUpdated
       ? window.electronAPI.onStoreUpdated((updatedStore) => {
-          if (updatedStore.pcApps && updatedStore.pcApps.length > 0) {
-            setPcApps(updatedStore.pcApps);
-          }
-        })
+        if (updatedStore.pcApps && updatedStore.pcApps.length > 0) {
+          setPcApps(updatedStore.pcApps);
+        }
+      })
       : undefined;
 
     return () => {
@@ -1022,7 +1036,7 @@ export const App: React.FC = () => {
     setProjects(updated);
     try {
       localStorage.setItem('devworkspace_projects', JSON.stringify(updated));
-    } catch (_) {}
+    } catch (_) { }
     window.electronAPI?.saveProjects(updated);
   };
 
@@ -1031,7 +1045,7 @@ export const App: React.FC = () => {
     setProjects(newOrder);
     try {
       localStorage.setItem('devworkspace_projects', JSON.stringify(newOrder));
-    } catch (_) {}
+    } catch (_) { }
     window.electronAPI?.saveProjects(newOrder);
   };
 
@@ -1040,7 +1054,7 @@ export const App: React.FC = () => {
     setMiniApps(newOrder);
     try {
       localStorage.setItem('devworkspace_miniapps', JSON.stringify(newOrder));
-    } catch (_) {}
+    } catch (_) { }
     window.electronAPI?.saveMiniApps(newOrder);
   };
 
@@ -1050,7 +1064,7 @@ export const App: React.FC = () => {
       const updated = prev.map((p) => (p.id === projectId ? { ...p, isPinned: !p.isPinned } : p));
       try {
         localStorage.setItem('devworkspace_projects', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveProjects(updated);
       return updated;
     });
@@ -1062,7 +1076,7 @@ export const App: React.FC = () => {
       const updated = prev.map((a) => (a.id === appId ? { ...a, isPinned: !a.isPinned } : a));
       try {
         localStorage.setItem('devworkspace_miniapps', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveMiniApps(updated);
       return updated;
     });
@@ -1074,7 +1088,7 @@ export const App: React.FC = () => {
       const updated = prev.map((p) => (p.id === projectId ? { ...p, tag: tag || undefined } : p));
       try {
         localStorage.setItem('devworkspace_projects', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveProjects(updated);
       return updated;
     });
@@ -1086,7 +1100,7 @@ export const App: React.FC = () => {
       const updated = prev.map((a) => (a.id === appId ? { ...a, tag: tag || undefined } : a));
       try {
         localStorage.setItem('devworkspace_miniapps', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveMiniApps(updated);
       return updated;
     });
@@ -1103,7 +1117,7 @@ export const App: React.FC = () => {
     setProjects(updated);
     try {
       localStorage.setItem('devworkspace_projects', JSON.stringify(updated));
-    } catch (_) {}
+    } catch (_) { }
     window.electronAPI?.saveProjects(updated);
   };
 
@@ -1118,7 +1132,7 @@ export const App: React.FC = () => {
     setMiniApps(updated);
     try {
       localStorage.setItem('devworkspace_miniapps', JSON.stringify(updated));
-    } catch (_) {}
+    } catch (_) { }
     window.electronAPI?.saveMiniApps(updated);
   };
 
@@ -1128,7 +1142,7 @@ export const App: React.FC = () => {
       const updated = prev.filter((a) => a.id !== appId);
       try {
         localStorage.setItem('devworkspace_miniapps', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveMiniApps(updated);
       return updated;
     });
@@ -1145,7 +1159,7 @@ export const App: React.FC = () => {
       const updated = prev.filter((a) => !idSet.has(a.id));
       try {
         localStorage.setItem('devworkspace_miniapps', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveMiniApps(updated);
       return updated;
     });
@@ -1231,7 +1245,7 @@ export const App: React.FC = () => {
       const updated = prev.filter((p) => p.id !== projectId);
       try {
         localStorage.setItem('devworkspace_projects', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveProjects(updated);
       return updated;
     });
@@ -1250,7 +1264,7 @@ export const App: React.FC = () => {
       const updated = prev.filter((p) => !idSet.has(p.id));
       try {
         localStorage.setItem('devworkspace_projects', JSON.stringify(updated));
-      } catch (_) {}
+      } catch (_) { }
       window.electronAPI?.saveProjects(updated);
       return updated;
     });
@@ -1462,7 +1476,7 @@ export const App: React.FC = () => {
       if (window.electronAPI?.getPathForFile) {
         try {
           folderPath = window.electronAPI.getPathForFile(file);
-        } catch (_) {}
+        } catch (_) { }
       }
       if (!folderPath && (file as any).path) {
         folderPath = (file as any).path;
@@ -1476,8 +1490,8 @@ export const App: React.FC = () => {
           // Auto-assign category
           let cat = activeCategoryId !== 'all' ? activeCategoryId : 'websites';
           if (
-            detected.framework === 'python' || 
-            detected.framework === 'fastapi' || 
+            detected.framework === 'python' ||
+            detected.framework === 'fastapi' ||
             folderName.toLowerCase().includes('agent') ||
             detected.suggestedCommand.toLowerCase().includes('agent')
           ) {
@@ -1589,28 +1603,25 @@ export const App: React.FC = () => {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`flex flex-col h-screen w-screen overflow-hidden select-none relative transition-colors duration-200 ${
-        currentTheme === 'soft-light'
-          ? 'theme-soft-light bg-white text-zinc-900 font-sans'
-          : 'theme-nova-dark bg-[#080809] text-[#EDEDED] font-sans'
-      }`}
+      className={`flex flex-col h-screen w-screen overflow-hidden select-none relative transition-colors duration-200 ${currentTheme === 'soft-light'
+        ? 'theme-soft-light bg-white text-zinc-900 font-sans'
+        : 'theme-nova-dark bg-[#080809] text-[#EDEDED] font-sans'
+        }`}
       style={{
         backgroundColor: currentTheme === 'soft-light' ? '#ffffff' : '#080809',
       }}
     >
       {/* Sleek Drag & Drop Overlay (Gray // Black Software Theme) */}
       {isDragOver && (
-        <div className={`absolute inset-0 z-50 flex items-center justify-center p-8 pointer-events-none animate-in fade-in duration-200 ${
-          currentTheme === 'soft-light'
-            ? 'bg-white/85 backdrop-blur-2xl border-4 border-dashed border-zinc-400 text-zinc-900'
-            : 'bg-black/85 backdrop-blur-2xl border-4 border-dashed border-white/25 text-white'
-        }`}>
+        <div className={`absolute inset-0 z-50 flex items-center justify-center p-8 pointer-events-none animate-in fade-in duration-200 ${currentTheme === 'soft-light'
+          ? 'bg-white/85 backdrop-blur-2xl border-4 border-dashed border-zinc-400 text-zinc-900'
+          : 'bg-black/85 backdrop-blur-2xl border-4 border-dashed border-white/25 text-white'
+          }`}>
           <div className="flex flex-col items-center justify-center text-center">
-            <div className={`w-20 h-20 rounded-3xl flex items-center justify-center mb-4 shadow-2xl animate-bounce ${
-              currentTheme === 'soft-light'
-                ? 'bg-zinc-100 border border-zinc-300 text-zinc-800'
-                : 'bg-[#141417] border border-white/15 text-white'
-            }`}>
+            <div className={`w-20 h-20 rounded-3xl flex items-center justify-center mb-4 shadow-2xl animate-bounce ${currentTheme === 'soft-light'
+              ? 'bg-zinc-100 border border-zinc-300 text-zinc-800'
+              : 'bg-[#141417] border border-white/15 text-white'
+              }`}>
               <FolderPlus className="w-10 h-10" />
             </div>
             <h2 className={`text-xl font-bold mb-2 ${currentTheme === 'soft-light' ? 'text-zinc-900' : 'text-white'}`}>
@@ -1728,7 +1739,7 @@ export const App: React.FC = () => {
                       const updated = { ...prev, customAgents: updatedCustomAgents };
                       try {
                         localStorage.setItem('devworkspace_settings', JSON.stringify(updated));
-                      } catch (_) {}
+                      } catch (_) { }
                       window.electronAPI?.saveSettings({ customAgents: updatedCustomAgents });
                       return updated;
                     });
@@ -1877,7 +1888,7 @@ export const App: React.FC = () => {
           setSettings(updated);
           try {
             localStorage.setItem('devworkspace_settings', JSON.stringify(updated));
-          } catch (_) {}
+          } catch (_) { }
           window.electronAPI?.saveSettings(newSettings);
         }}
       />
