@@ -38,4 +38,9 @@ DEEDOX AI Dev Workspace is a local-first, sovereign multi-agent desktop platform
 - **Safety Guardrails:** Destructive shell commands (`rm -rf`, `git reset --hard`, `del /s`, `Remove-Item -Recurse`) are blocked from autonomous execution unless explicitly confirmed by the user.
 
 ### 5. Scalability (10%)
-- **Zero-Bottleneck Scaling:** Compute runs locally on each developer's Windows workstation while authentication (Firebase Serverless), global static hosting (Cloudflare Pages), and AI failover routing (Cloudflare Workers + KV) scale globally at the edge.
+- **Zero-Bottleneck Scaling:** Compute runs locally on each developer's Windows workstation while authentication (Firebase Serverless), global static hosting (Cloudflare Pages), and AI failover routing (Cloudflare Workers + KV with 6+ OpenRouter keys) scale globally at the edge.
+
+### 6. Live Tech News Portal, Unified Control Plane & Web Demo
+- **Tech News Portal (`/v1/tech-news`):** Aggregates live AI and Web Dev stories from Dev.to and Hacker News with 30-minute `DEEDOX_KV` edge caching, trending scores, and AI summaries.
+- **Unified Control Plane (`Website & /docs Control`):** Controls both the Desktop Software and Public Website (`deedoxbd.cv`) from one admin dashboard, including `demoAiEnabled`, `/docs` visibility scheduling, and `Opposite Contrast` theme mode (White Website with Black Demo Preview).
+- **Visual Proof in `/docs`:** Embedded dark-mode screenshots (`docs-images/workspace-launcher.png`, `marketplace.png`, `ai-roundtable.png`, `terminal-preview.png`) verified with 0 console errors.

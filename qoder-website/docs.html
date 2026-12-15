@@ -356,6 +356,10 @@
           <a href="#eng-security" class="docs-nav-link">21. Security &amp; Privacy</a>
           <a href="#eng-kpis" class="docs-nav-link">22. Analytics &amp; KPIs</a>
           <a href="#eng-changelog" class="docs-nav-link">23. Changelog</a>
+          <a href="#eng-marketplace" class="docs-nav-link">24. AI Marketplace</a>
+          <a href="#eng-updates" class="docs-nav-link">25. Updates &amp; Sync</a>
+          <a href="#eng-agent-gateway" class="docs-nav-link">26. AI Agent &amp; Gateway</a>
+          <a href="#eng-news-portal" class="docs-nav-link">27. News Portal &amp; Shortcuts</a>
         </nav>
       </aside>
 
@@ -767,6 +771,10 @@ ipcMain.handle('aitmpl:install-template', (templateId: string) =&gt; Promise&lt;
             <li><strong>AI Copilot Discovery:</strong> The Personal AI Agent can recommend Marketplace skills and MCP tools inline and install them in one click.</li>
             <li><strong>Live Sync:</strong> Background sync on launch plus manual live refresh from `aitmpl.com`.</li>
           </ul>
+          <figure style="margin:16px 0 0 0;border-radius:12px;overflow:hidden;border:1px solid var(--q-border);background:#07070A;">
+            <img src="docs-images/marketplace.png" alt="DEEDOX Real-Time AI Marketplace UI" loading="lazy" onerror="this.parentElement.style.display='none'" style="width:100%;height:auto;display:block;" />
+            <figcaption style="padding:10px 14px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--q-text-muted);border-top:1px solid var(--q-border);">Fig 1. Real-Time AI Marketplace (424+ Skills, MCPs &amp; Specialist Agents)</figcaption>
+          </figure>
         </article>
 
         <!-- 25. UPDATES, VERSION CONTROL & LIVE CONFIG SYNC -->
@@ -780,6 +788,10 @@ ipcMain.handle('aitmpl:install-template', (templateId: string) =&gt; Promise&lt;
             <li><strong>Zero-Restart Config Sync:</strong> Global feature flags (`system_config/global_flags`), pricing plans (`system_config/pricing_plans`), and AI model defaults synchronize in real time via Firestore `onSnapshot`.</li>
             <li><strong>Offline-First Entitlement Cache:</strong> User profile and subscription entitlements persist locally in `userData/entitlement-cache.json` so offline launches remain uninterrupted.</li>
           </ul>
+          <figure style="margin:16px 0 0 0;border-radius:12px;overflow:hidden;border:1px solid var(--q-border);background:#07070A;">
+            <img src="docs-images/workspace-launcher.png" alt="DEEDOX Main Workspace & Project Launcher" loading="lazy" onerror="this.parentElement.style.display='none'" style="width:100%;height:auto;display:block;" />
+            <figcaption style="padding:10px 14px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--q-text-muted);border-top:1px solid var(--q-border);">Fig 2. DEEDOX AI Dev Workspace Command Center &amp; Drive AutoScan</figcaption>
+          </figure>
         </article>
 
         <!-- 26. TERMINAL-POWERED AI AGENT & CLOUDFLARE EDGE GATEWAY -->
@@ -793,6 +805,53 @@ ipcMain.handle('aitmpl:install-template', (templateId: string) =&gt; Promise&lt;
             <li><strong>Live Error Watcher &amp; Safety Gate:</strong> Detects `stderr` failures automatically, reads project context (`package.json`, `tsconfig.json`), executes diagnostic commands, blocks destructive shell patterns without explicit confirmation, and creates patch snapshots for 1-Click Rollback.</li>
             <li><strong>Hybrid Cloud Architecture:</strong> Firebase Auth + Firestore strictly handle identity and database state, while Cloudflare Workers + KV (`deedox-ai-gateway`) execute sequential multi-provider AI failover across OpenRouter, Gemini, Groq, DeepSeek, OpenAI, Anthropic, and local Ollama (`http://localhost:11434`).</li>
           </ul>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px;">
+            <figure style="margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--q-border);background:#07070A;">
+              <img src="docs-images/ai-roundtable.png" alt="7-Persona Autonomous AI Roundtable" loading="lazy" onerror="this.parentElement.style.display='none'" style="width:100%;height:auto;display:block;" />
+              <figcaption style="padding:10px 14px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--q-text-muted);border-top:1px solid var(--q-border);">Fig 3. 7-Persona AI Roundtable &amp; Live AI Copilot</figcaption>
+            </figure>
+            <figure style="margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--q-border);background:#07070A;">
+              <img src="docs-images/terminal-preview.png" alt="Smart Terminal and Live Preview Runner" loading="lazy" onerror="this.parentElement.style.display='none'" style="width:100%;height:auto;display:block;" />
+              <figcaption style="padding:10px 14px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--q-text-muted);border-top:1px solid var(--q-border);">Fig 4. Pulse Server Orchestrator, Smart Terminal &amp; Live Preview</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <!-- 27. NEWS PORTAL, TRENDING NEWS & KEYBOARD SHORTCUTS -->
+        <article id="eng-news-portal" data-doc-section class="bento-card" style="padding:32px;border-radius:16px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#255A41;margin-bottom:6px;">ENGINEERING 15</div>
+          <h2 style="font-size:24px;font-weight:700;color:var(--q-text);margin:0 0 12px 0;">27. Live Tech News Portal &amp; Keyboard Shortcuts</h2>
+          <p style="font-size:14.5px;color:var(--q-text-muted);line-height:1.75;margin:0 0 14px 0;">
+            The integrated Tech News Portal (<code>src/components/TechNewsPortal.tsx</code>) aggregates real-time AI and developer dispatches via the Cloudflare Edge <code>/v1/tech-news</code> proxy (30-minute <code>DEEDOX_KV</code> cache from Dev.to and Hacker News) with category filters, search, trending scores, and AI Thinking summaries.
+          </p>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--q-border);text-align:left;">
+                  <th style="padding:8px 10px;">Shortcut / Control</th>
+                  <th style="padding:8px 10px;">Scope</th>
+                  <th style="padding:8px 10px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid var(--q-border);">
+                  <td style="padding:8px 10px;font-family:'JetBrains Mono',monospace;">Enter</td>
+                  <td style="padding:8px 10px;">AI Copilot / Demo Terminal</td>
+                  <td style="padding:8px 10px;">Dispatches prompt to Edge AI Gateway or executes terminal command without outer scroll jump</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--q-border);">
+                  <td style="padding:8px 10px;font-family:'JetBrains Mono',monospace;">Ctrl + Shift + R</td>
+                  <td style="padding:8px 10px;">Web Portal / Control Plane</td>
+                  <td style="padding:8px 10px;">Hard-reloads latest Edge-deployed assets and live KV config</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 10px;font-family:'JetBrains Mono',monospace;">Day / Night Toggle</td>
+                  <td style="padding:8px 10px;">Website &amp; Demo Preview</td>
+                  <td style="padding:8px 10px;">Supports independent or Opposite Contrast themes controlled from the unified Admin Panel</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </article>
 
       </div>
