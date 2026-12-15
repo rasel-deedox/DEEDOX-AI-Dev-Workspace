@@ -132,13 +132,20 @@ export async function executeWithFailover(
   const pool = await getKeysPool(env.DEEDOX_KV);
   const nowMs = Date.now();
 
-  const candidates = [...pool]
+  let candidates = [...pool]
     .filter((k) => {
       if (!k.enabled || k.status === 'DISABLED') return false;
       if (k.cooldownUntil && new Date(k.cooldownUntil).getTime() > nowMs) return false;
       return true;
     })
     .sort((a, b) => a.priority - b.priority);
+
+  if (candidates.length === 0) {
+    // Fallback: if all enabled keys are in cooldown, try them in priority order anyway
+    candidates = [...pool]
+      .filter((k) => k.enabled && k.status !== 'DISABLED')
+      .sort((a, b) => a.priority - b.priority);
+  }
 
   if (candidates.length === 0) {
     throw new Error('No healthy AI API keys configured in DEEDOX_KV');
@@ -173,7 +180,7 @@ export async function executeWithFailover(
       target.totalRequests += 1;
       target.failedRequests += 1;
       target.status = 'COOLDOWN';
-      target.cooldownUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      target.cooldownUntil = new Date(Date.now() + 60 * 1000).toISOString();
       await saveKeysPool(env.DEEDOX_KV, pool);
     }
 
