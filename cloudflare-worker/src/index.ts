@@ -114,6 +114,26 @@ export default {
           docsVisible = now >= start && now <= end;
         }
       }
+      let websiteConfig = {
+        websiteDefaultTheme: 'light',
+        demoThemeMode: 'dark_demo',
+        announcementEnabled: false,
+        announcementText: 'AI Dev Workspace v1.0.0 is officially released! Download the Windows Setup installer',
+        announcementHref: 'download.html',
+        heroTitle: '',
+        heroSubtitle: '',
+        demoVideoUrl: 'https://youtu.be/SsyNbw1Czk0',
+        downloadExeUrl: 'https://github.com/rasel-deedox/DEEDOX-AI-Dev-Workspace/releases/download/v1.0.0/DEEDOX-AI-Dev-Workspace-Setup-1.0.0.exe',
+        contactEmail: 'deedoxteam@gmail.com',
+      };
+      try {
+        const savedSite = (await env.DEEDOX_KV.get('website_control_v1', 'json')) as Partial<typeof websiteConfig> | null;
+        if (savedSite) {
+          websiteConfig = { ...websiteConfig, ...savedSite };
+        }
+      } catch {
+        // Ignore parse error
+      }
       return jsonResponse(
         {
           flags: {
@@ -122,6 +142,7 @@ export default {
             docsScheduleStart: docsFlags.docsScheduleStart,
             docsScheduleEnd: docsFlags.docsScheduleEnd,
           },
+          websiteConfig,
         },
         200,
         corsHeaders
@@ -393,6 +414,17 @@ export default {
           })
         );
         return jsonResponse({ success: true }, 200, corsHeaders);
+      }
+
+      if (pathname === '/admin/website-control' && request.method === 'GET') {
+        const saved = await env.DEEDOX_KV.get('website_control_v1', 'json');
+        return jsonResponse({ websiteConfig: saved || null }, 200, corsHeaders);
+      }
+
+      if (pathname === '/admin/website-control' && request.method === 'POST') {
+        const body = (await request.json()) as Record<string, unknown>;
+        await env.DEEDOX_KV.put('website_control_v1', JSON.stringify(body));
+        return jsonResponse({ success: true, websiteConfig: body }, 200, corsHeaders);
       }
 
       if (pathname === '/admin/keys' && request.method === 'GET') {

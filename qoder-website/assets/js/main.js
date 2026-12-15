@@ -269,28 +269,54 @@ function initThemeToggle() {
   const demoThemeIcon = document.getElementById('demoThemeIcon');
   const demoThemeText = document.getElementById('demoThemeText');
 
-  // Default to 'light' (Day Mode) as requested
-  const savedTheme = localStorage.getItem('devworkspace_site_theme') || 'light';
-  applyTheme(savedTheme);
+  // Default website to 'light' (Day Mode) and Demo Preview to 'dark' (Black Mode)
+  let siteThemePolicy = 'dark_demo';
+  const savedSiteTheme = localStorage.getItem('devworkspace_site_theme') || 'light';
+  const savedDemoTheme = localStorage.getItem('devworkspace_demo_theme') || 'dark';
+  applyTheme(savedSiteTheme, false);
+  applyDemoTheme(savedDemoTheme);
+
+  const liveIframe = document.getElementById('liveProductIframe');
+  if (liveIframe) {
+    liveIframe.addEventListener('load', () => {
+      const activeDemo = localStorage.getItem('devworkspace_demo_theme') || 'dark';
+      applyDemoTheme(activeDemo);
+    });
+  }
 
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme') || 'light';
       const next = current === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
+      localStorage.setItem('devworkspace_site_theme_user', '1');
+      applyTheme(next, siteThemePolicy === 'sync_theme');
     });
   }
 
   if (demoThemeBtn) {
     demoThemeBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
+      const currentDemo = localStorage.getItem('devworkspace_demo_theme') || 'dark';
+      const nextDemo = currentDemo === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('devworkspace_demo_theme_user', '1');
+      applyDemoTheme(nextDemo);
     });
   }
 
-  function applyTheme(theme) {
+  function applyDemoTheme(demoTheme) {
+    const isDemoDark = (demoTheme !== 'light');
+    localStorage.setItem('devworkspace_demo_theme', isDemoDark ? 'dark' : 'light');
+
+    if (demoThemeIcon) {
+      demoThemeIcon.innerHTML = isDemoDark
+        ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    }
+    if (demoThemeText) demoThemeText.textContent = isDemoDark ? 'Day Mode' : 'Night Mode';
+    syncThemeToIframe(isDemoDark ? 'nova-dark' : 'soft-light');
+  }
+
+  function applyTheme(theme, syncDemo = false) {
     const isDark = (theme === 'dark');
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     localStorage.setItem('devworkspace_site_theme', isDark ? 'dark' : 'light');
@@ -301,20 +327,11 @@ function initThemeToggle() {
 
     if (toggleSvg) {
       if (isDark) {
-        // Sun icon for switching back to Light mode
         toggleSvg.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
       } else {
-        // Moon icon for switching to Night mode
         toggleSvg.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
       }
     }
-
-    if (demoThemeIcon) {
-      demoThemeIcon.innerHTML = isDark
-        ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'
-        : '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
-    }
-    if (demoThemeText) demoThemeText.textContent = isDark ? 'Night Mode' : 'Day Mode';
 
     // Synchronize theme-aware SVG card (Day = white, Night = obsidian dark)
     document.querySelectorAll('img[src*="deedox_agent_core"]').forEach((img) => {
@@ -323,11 +340,16 @@ function initThemeToggle() {
         : 'assets/images/software/deedox_agent_core_light.svg';
     });
 
-    // Synchronize to the embedded demo app iframe
-    syncThemeToIframe(isDark ? 'nova-dark' : 'soft-light');
+    if (syncDemo) {
+      applyDemoTheme(isDark ? 'dark' : 'light');
+    }
     if (window.renderMobileSlide) window.renderMobileSlide();
   }
   window.applySiteTheme = applyTheme;
+  window.applyDemoTheme = applyDemoTheme;
+  window.setSiteThemePolicy = (policy) => {
+    siteThemePolicy = policy || 'dark_demo';
+  };
 }
 
 /**
@@ -729,8 +751,49 @@ function initLiveDemoController() {
  * Allows real-time live site updates configured via admin.html
  */
 function initDynamicContentSync() {
-  fetch('assets/config/site_content.json', { cache: 'no-store' })
+  fetch('https://deedox-ai-gateway.deedox-lab.workers.dev/v1/public-config', { cache: 'no-store' })
     .then(res => {
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) return null;
+      return res.json();
+    })
+    .then(payload => {
+      if (payload && payload.websiteConfig) {
+        const wc = payload.websiteConfig;
+        if (window.setSiteThemePolicy) window.setSiteThemePolicy(wc.demoThemeMode || 'dark_demo');
+        if (!localStorage.getItem('devworkspace_site_theme_user') && wc.websiteDefaultTheme && window.applySiteTheme) {
+          window.applySiteTheme(wc.websiteDefaultTheme, false);
+        }
+        if (!localStorage.getItem('devworkspace_demo_theme_user') && window.applyDemoTheme) {
+          const siteTheme = document.documentElement.getAttribute('data-theme') || wc.websiteDefaultTheme || 'light';
+          const targetDemo =
+            wc.demoThemeMode === 'sync_theme'
+              ? siteTheme
+              : wc.demoThemeMode === 'force_light'
+                ? 'light'
+                : 'dark';
+          window.applyDemoTheme(targetDemo);
+        }
+        const banner = document.getElementById('announcementBanner');
+        const bannerText = document.getElementById('announcementBannerText');
+        if (banner) banner.style.display = wc.announcementEnabled ? 'block' : 'none';
+        if (bannerText && wc.announcementText) bannerText.textContent = wc.announcementText;
+        if (wc.contactEmail) {
+          document.querySelectorAll('a[href^="mailto:"]').forEach(el => {
+            el.href = 'mailto:' + wc.contactEmail;
+            if (el.textContent && el.textContent.includes('@')) el.textContent = wc.contactEmail;
+          });
+        }
+        if (wc.downloadExeUrl) {
+          document.querySelectorAll('a[href*="Setup-1.0.0.exe"]').forEach(el => {
+            el.href = wc.downloadExeUrl;
+          });
+        }
+      }
+      return fetch('assets/config/site_content.json', { cache: 'no-store' });
+    })
+    .then(res => {
+      if (!res) return null;
       const ct = res.headers.get('content-type') || '';
       if (!res.ok || !ct.includes('application/json')) return null;
       return res.json();

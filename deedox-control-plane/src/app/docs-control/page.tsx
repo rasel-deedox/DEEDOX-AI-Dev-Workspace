@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminGuard } from '@/components/AdminGuard';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WebsiteControlPanel } from '@/components/WebsiteControlPanel';
 import { useToast } from '@/components/ToastProvider';
 import type { DocsContentConfig, GlobalFlags } from '@/lib/types';
 import { Save, Globe, Calendar, Plus, Trash2 } from 'lucide-react';
@@ -59,6 +60,9 @@ export default function DocsControlPage() {
             <span>Save &amp; Broadcast</span>
           </button>
         </div>
+
+        {/* Unified Website & Demo Theme Control */}
+        <WebsiteControlPanel />
 
         {/* Public Visibility & Judging Schedule */}
         <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0F] p-5 space-y-4">

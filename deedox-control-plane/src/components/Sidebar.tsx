@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   { href: '/users', label: 'Users & Plans', icon: Users },
   { href: '/ads', label: 'Ad Manager', icon: Megaphone },
   { href: '/marketplace', label: 'Marketplace', icon: Store },
-  { href: '/docs-control', label: 'Docs & Pitch Control', icon: FileText },
+  { href: '/docs-control', label: 'Website & /docs Control', icon: FileText },
 ];
 
 export function Sidebar({ adminEmail }: { adminEmail?: string }) {
