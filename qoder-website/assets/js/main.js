@@ -305,6 +305,7 @@ function initThemeToggle() {
 
   function applyDemoTheme(demoTheme) {
     const isDemoDark = (demoTheme !== 'light');
+    document.documentElement.setAttribute('data-demo-theme', isDemoDark ? 'dark' : 'light');
     localStorage.setItem('devworkspace_demo_theme', isDemoDark ? 'dark' : 'light');
 
     if (demoThemeIcon) {
@@ -761,10 +762,17 @@ function initDynamicContentSync() {
       if (payload && payload.websiteConfig) {
         const wc = payload.websiteConfig;
         if (window.setSiteThemePolicy) window.setSiteThemePolicy(wc.demoThemeMode || 'dark_demo');
-        if (!localStorage.getItem('devworkspace_site_theme_user') && wc.websiteDefaultTheme && window.applySiteTheme) {
+        const lastAdminTs = localStorage.getItem('devworkspace_site_config_ts') || '';
+        const adminUpdated = Boolean(wc.updatedAt && wc.updatedAt !== lastAdminTs);
+        if (adminUpdated) {
+          localStorage.setItem('devworkspace_site_config_ts', wc.updatedAt);
+          localStorage.removeItem('devworkspace_site_theme_user');
+          localStorage.removeItem('devworkspace_demo_theme_user');
+        }
+        if ((adminUpdated || !localStorage.getItem('devworkspace_site_theme_user')) && wc.websiteDefaultTheme && window.applySiteTheme) {
           window.applySiteTheme(wc.websiteDefaultTheme, false);
         }
-        if (!localStorage.getItem('devworkspace_demo_theme_user') && window.applyDemoTheme) {
+        if ((adminUpdated || !localStorage.getItem('devworkspace_demo_theme_user')) && window.applyDemoTheme) {
           const siteTheme = document.documentElement.getAttribute('data-theme') || wc.websiteDefaultTheme || 'light';
           const targetDemo =
             wc.demoThemeMode === 'sync_theme'

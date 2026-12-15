@@ -214,118 +214,118 @@ pre, code {
 }
 
 /* Day Mode (Default / data-theme="light") */
-html[data-theme="light"] .demo-window-frame {
+html[data-demo-theme="light"] .demo-window-frame {
   background: #FFFFFF !important;
   border: 1px solid rgba(255, 255, 255, 0.5) !important;
   box-shadow: 0 32px 85px -15px rgba(8, 42, 22, 0.42), 0 10px 25px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.45) !important;
 }
 
-html[data-theme="light"] .demo-window-header {
+html[data-demo-theme="light"] .demo-window-header {
   background: #F3F4F6 !important;
   border-bottom: 1px solid #E5E7EB !important;
 }
 
-html[data-theme="light"] .demo-window-title {
+html[data-demo-theme="light"] .demo-window-title {
   color: #111827 !important;
 }
 
-html[data-theme="light"] .demo-window-tag {
+html[data-demo-theme="light"] .demo-window-tag {
   color: #6B7280 !important;
   background: rgba(0, 0, 0, 0.05) !important;
 }
 
-html[data-theme="light"] .demo-mode-tabs-container {
+html[data-demo-theme="light"] .demo-mode-tabs-container {
   background: #E5E7EB !important;
   border: 1px solid #D1D5DB !important;
 }
 
-html[data-theme="light"] .demo-tab-btn:not(.active) {
+html[data-demo-theme="light"] .demo-tab-btn:not(.active) {
   color: #4B5563 !important;
   background: transparent !important;
 }
 
-html[data-theme="light"] .demo-tab-btn.active {
+html[data-demo-theme="light"] .demo-tab-btn.active {
   background: #255A41 !important;
   color: #FFFFFF !important;
 }
 
-html[data-theme="light"] .demo-status-badge {
+html[data-demo-theme="light"] .demo-status-badge {
   background: rgba(37, 90, 65, 0.08) !important;
   color: #255A41 !important;
   border: 1px solid rgba(37, 90, 65, 0.2) !important;
 }
 
-html[data-theme="light"] .demo-fullscreen-btn {
+html[data-demo-theme="light"] .demo-fullscreen-btn {
   background: #FFFFFF !important;
   color: #374151 !important;
   border: 1px solid #D1D5DB !important;
 }
 
-html[data-theme="light"] .demo-window-footer {
+html[data-demo-theme="light"] .demo-window-footer {
   background: #F9FAFB !important;
   border-top: 1px solid #E5E7EB !important;
   color: #6B7280 !important;
 }
 
-html[data-theme="light"] #liveProductIframe {
+html[data-demo-theme="light"] #liveProductIframe {
   background: #FFFFFF !important;
 }
 
 /* Night Mode (data-theme="dark") */
-html[data-theme="dark"] .demo-window-frame {
+html[data-demo-theme="dark"] .demo-window-frame {
   background: #0B0E0C !important;
   border: 1px solid rgba(128, 199, 118, 0.28) !important;
   box-shadow: 0 35px 90px -15px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(128, 199, 118, 0.3), 0 0 50px rgba(37, 90, 65, 0.35) !important;
 }
 
-html[data-theme="dark"] .demo-window-header {
+html[data-demo-theme="dark"] .demo-window-header {
   background: #161922 !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-html[data-theme="dark"] .demo-window-title {
+html[data-demo-theme="dark"] .demo-window-title {
   color: #F3F4F6 !important;
 }
 
-html[data-theme="dark"] .demo-window-tag {
+html[data-demo-theme="dark"] .demo-window-tag {
   color: #9CA3AF !important;
   background: rgba(255, 255, 255, 0.06) !important;
 }
 
-html[data-theme="dark"] .demo-mode-tabs-container {
+html[data-demo-theme="dark"] .demo-mode-tabs-container {
   background: #0D0E14 !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
-html[data-theme="dark"] .demo-tab-btn:not(.active) {
+html[data-demo-theme="dark"] .demo-tab-btn:not(.active) {
   color: #9CA3AF !important;
   background: transparent !important;
 }
 
-html[data-theme="dark"] .demo-tab-btn.active {
+html[data-demo-theme="dark"] .demo-tab-btn.active {
   background: #255A41 !important;
   color: #FFFFFF !important;
 }
 
-html[data-theme="dark"] .demo-status-badge {
+html[data-demo-theme="dark"] .demo-status-badge {
   background: rgba(16, 185, 129, 0.1) !important;
   color: #10B981 !important;
   border: 1px solid rgba(16, 185, 129, 0.2) !important;
 }
 
-html[data-theme="dark"] .demo-fullscreen-btn {
+html[data-demo-theme="dark"] .demo-fullscreen-btn {
   background: rgba(255, 255, 255, 0.06) !important;
   color: #D1D5DB !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-html[data-theme="dark"] .demo-window-footer {
+html[data-demo-theme="dark"] .demo-window-footer {
   background: #11141C !important;
   border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
   color: #6B7280 !important;
 }
 
-html[data-theme="dark"] #liveProductIframe {
+html[data-demo-theme="dark"] #liveProductIframe {
   background: #080809 !important;
 }
 
