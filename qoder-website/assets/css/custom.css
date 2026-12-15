@@ -1768,6 +1768,45 @@ h1, h2, h3, h4, h5, h6 {
   background: rgba(34, 38, 42, 0.85);
 }
 
+/* Mobile & Small Tablet Hero CTA Alignment (<= 900px) - Desktop/Laptop untouched */
+@media (max-width: 900px) {
+  html, body {
+    overflow-x: hidden;
+  }
+  .HeroSection_heroActionsDesktop__EqOpg {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    max-width: 340px !important;
+    margin: 16px auto 0 auto !important;
+    gap: 10px !important;
+  }
+  .HeroSection_heroActionsDesktop__EqOpg > * {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+    height: auto !important;
+    padding: 12px 18px !important;
+    border-radius: 28px !important;
+    font-size: 13.5px !important;
+    box-sizing: border-box !important;
+  }
+  .deedox-video-demo-wrap {
+    width: 100% !important;
+    max-width: 340px !important;
+    margin: 10px auto 0 auto !important;
+  }
+  .deedox-video-demo-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 11px 18px !important;
+    border-radius: 28px !important;
+    font-size: 13.5px !important;
+    box-sizing: border-box !important;
+  }
+}
+
 .deedox-video-play-icon {
   width: 26px;
   height: 26px;
@@ -1780,7 +1819,46 @@ h1, h2, h3, h4, h5, h6 {
   flex-shrink: 0;
 }
 
-[data-theme="dark"] .deedox-video-play-icon {
+[data-theme="dark"] /* Mobile & Small Tablet Hero CTA Alignment (<= 900px) - Desktop/Laptop untouched */
+@media (max-width: 900px) {
+  html, body {
+    overflow-x: hidden;
+  }
+  .HeroSection_heroActionsDesktop__EqOpg {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    max-width: 340px !important;
+    margin: 16px auto 0 auto !important;
+    gap: 10px !important;
+  }
+  .HeroSection_heroActionsDesktop__EqOpg > * {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+    height: auto !important;
+    padding: 12px 18px !important;
+    border-radius: 28px !important;
+    font-size: 13.5px !important;
+    box-sizing: border-box !important;
+  }
+  .deedox-video-demo-wrap {
+    width: 100% !important;
+    max-width: 340px !important;
+    margin: 10px auto 0 auto !important;
+  }
+  .deedox-video-demo-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 11px 18px !important;
+    border-radius: 28px !important;
+    font-size: 13.5px !important;
+    box-sizing: border-box !important;
+  }
+}
+
+.deedox-video-play-icon {
   background-color: rgba(255, 0, 0, 0.16);
   border-color: rgba(255, 0, 0, 0.32);
 }
