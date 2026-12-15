@@ -61,7 +61,11 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
   const abortControllerRef = useRef<boolean>(false);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messagesEndRef.current;
+    const container = el?.parentElement;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
   }, [dialogue, activeSpeakerId]);
 
   // Toggle agent participation

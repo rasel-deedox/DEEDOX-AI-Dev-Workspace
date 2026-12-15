@@ -149,9 +149,13 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
     loadSavedHistory();
   }, []);
 
-  // Auto-scroll chat to bottom
+  // Auto-scroll chat container to bottom without scrolling outer parent window
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messagesEndRef.current;
+    const container = el?.parentElement;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
   }, [messages, isLoading, viewMode]);
 
   // Persist messages to store

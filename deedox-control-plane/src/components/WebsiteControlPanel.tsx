@@ -6,7 +6,7 @@ import { useToast } from './ToastProvider';
 
 interface WebsiteControlConfig {
   websiteDefaultTheme: 'light' | 'dark';
-  demoThemeMode: 'dark_demo' | 'sync_theme' | 'force_light';
+  demoThemeMode: 'dark_demo' | 'opposite_theme' | 'sync_theme' | 'force_light';
   announcementEnabled: boolean;
   announcementText: string;
   announcementHref: string;
@@ -117,12 +117,13 @@ export function WebsiteControlPanel() {
             onChange={(e) =>
               setCfg({
                 ...cfg,
-                demoThemeMode: e.target.value as 'dark_demo' | 'sync_theme' | 'force_light',
+                demoThemeMode: e.target.value as 'dark_demo' | 'opposite_theme' | 'sync_theme' | 'force_light',
               })
             }
             className="w-full px-3 py-2 rounded-xl bg-[#030305] border border-white/[0.08] text-xs font-mono text-white"
           >
             <option value="dark_demo">Always Black Demo on White Website (Default)</option>
+            <option value="opposite_theme">Opposite Contrast (White Site = Black Demo, Black Site = White Demo)</option>
             <option value="sync_theme">Sync Demo with Website (White=White, Black=Black)</option>
             <option value="force_light">Always White Demo Default</option>
           </select>

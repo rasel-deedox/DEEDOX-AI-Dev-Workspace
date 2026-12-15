@@ -3,7 +3,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export interface WebsiteControlConfig {
   websiteDefaultTheme: 'light' | 'dark';
-  demoThemeMode: 'dark_demo' | 'sync_theme' | 'force_light';
+  demoThemeMode: 'dark_demo' | 'opposite_theme' | 'sync_theme' | 'force_light';
   announcementEnabled: boolean;
   announcementText: string;
   announcementHref: string;

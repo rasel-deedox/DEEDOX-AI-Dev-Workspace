@@ -84,7 +84,7 @@ function initProductTabs() {
 
   if (!tabs.length || !panels.length) return;
 
-  window.activateProductTab = function(index) {
+  window.activateProductTab = function (index) {
     // 1. Update tabs state
     tabs.forEach((tab, i) => {
       const isTarget = (i === index);
@@ -232,7 +232,7 @@ function initDropdownMenus() {
  */
 function initSmoothScroll() {
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function(e) {
+    anchor.addEventListener('click', function (e) {
       const targetId = this.getAttribute('href').slice(1);
       if (!targetId) return;
 
@@ -289,7 +289,7 @@ function initThemeToggle() {
       const current = document.documentElement.getAttribute('data-theme') || 'light';
       const next = current === 'dark' ? 'light' : 'dark';
       localStorage.setItem('devworkspace_site_theme_user', '1');
-      applyTheme(next, siteThemePolicy === 'sync_theme');
+      applyTheme(next, siteThemePolicy === 'sync_theme' || siteThemePolicy === 'opposite_theme');
     });
   }
 
@@ -342,7 +342,9 @@ function initThemeToggle() {
     });
 
     if (syncDemo) {
-      applyDemoTheme(isDark ? 'dark' : 'light');
+      const targetDemo =
+        siteThemePolicy === 'opposite_theme' ? (isDark ? 'light' : 'dark') : isDark ? 'dark' : 'light';
+      applyDemoTheme(targetDemo);
     }
     if (window.renderMobileSlide) window.renderMobileSlide();
   }
@@ -683,7 +685,7 @@ function syncThemeToIframe(targetTheme) {
         darkBtn.click();
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 /**
@@ -712,7 +714,7 @@ function initLiveDemoController() {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const target = btn.getAttribute('data-target');
-      
+
       tabButtons.forEach(b => {
         b.classList.remove('active');
       });
@@ -731,19 +733,19 @@ function initLiveDemoController() {
       if (!doc) return;
 
       if (target === 'ai-agent') {
-        const agentBtn = doc.querySelector('[data-view="ai-agent"]') || 
+        const agentBtn = doc.querySelector('[data-view="ai-agent"]') ||
           Array.from(doc.querySelectorAll('button')).find(b => b.textContent && (b.textContent.includes('Agent') || b.textContent.includes('Copilot')));
         if (agentBtn) agentBtn.click();
       } else if (target === 'launcher') {
-        const launcherBtn = doc.querySelector('[data-view="launcher"]') || 
+        const launcherBtn = doc.querySelector('[data-view="launcher"]') ||
           Array.from(doc.querySelectorAll('button')).find(b => b.textContent && (b.textContent.includes('Launcher') || b.textContent.includes('Pulse')));
         if (launcherBtn) launcherBtn.click();
       } else if (target === 'pc-apps') {
-        const pcBtn = doc.querySelector('[data-view="pc-apps"]') || 
+        const pcBtn = doc.querySelector('[data-view="pc-apps"]') ||
           Array.from(doc.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('PC Apps'));
         if (pcBtn) pcBtn.click();
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 }
 
@@ -778,9 +780,13 @@ function initDynamicContentSync() {
           const targetDemo =
             wc.demoThemeMode === 'sync_theme'
               ? siteTheme
-              : wc.demoThemeMode === 'force_light'
-                ? 'light'
-                : 'dark';
+              : wc.demoThemeMode === 'opposite_theme'
+                ? siteTheme === 'dark'
+                  ? 'light'
+                  : 'dark'
+                : wc.demoThemeMode === 'force_light'
+                  ? 'light'
+                  : 'dark';
           window.applyDemoTheme(targetDemo);
         }
         const banner = document.getElementById('announcementBanner');
@@ -811,7 +817,7 @@ function initDynamicContentSync() {
       if (!config) return;
       applyDynamicContent(config);
     })
-    .catch(() => {});
+    .catch(() => { });
 }
 
 function applyDynamicContent(config) {
@@ -854,7 +860,7 @@ function applyDynamicContent(config) {
   if (config.hero) {
     const heroTitle = document.querySelector('.HeroSection_heroHeader__05VmK h1') || document.querySelector('[data-sync="hero-title"]');
     if (heroTitle && config.hero.title) heroTitle.textContent = config.hero.title;
-    
+
     const heroDesc = document.querySelector('.HeroSection_heroHeader__05VmK p') || document.querySelector('[data-sync="hero-desc"]');
     if (heroDesc && config.hero.description) heroDesc.textContent = config.hero.description;
 
@@ -1090,12 +1096,12 @@ function initMobilePreviewSlider() {
 }
 
 // High-performance scroll lock for iframes: prevents mouse-wheel trapping & lag
-(function() {
+(function () {
   let isScrollingTimer;
-  window.addEventListener('scroll', function() {
+  window.addEventListener('scroll', function () {
     document.body.classList.add('is-scrolling');
     clearTimeout(isScrollingTimer);
-    isScrollingTimer = setTimeout(function() {
+    isScrollingTimer = setTimeout(function () {
       document.body.classList.remove('is-scrolling');
     }, 120);
   }, { passive: true });
