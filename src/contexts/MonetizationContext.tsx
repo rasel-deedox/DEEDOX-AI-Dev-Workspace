@@ -238,6 +238,10 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       })
       .catch(() => {});
 
+    if (IS_WEB_DEMO) {
+      return;
+    }
+
     const unsubAuth = attachAuthSessionSync((syncedProfile) => {
       setSyncHealth({ connected: true, lastSyncedAt: new Date().toISOString(), lastError: null });
       setState((prev) => ({
