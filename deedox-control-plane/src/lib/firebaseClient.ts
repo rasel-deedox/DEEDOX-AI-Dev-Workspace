@@ -12,10 +12,10 @@ import type {
 } from './types';
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '',
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAPO3XhdWboed5RXvE2rUfdSk676d70nZQ',
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'deedox-ai-workspace.firebaseapp.com',
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'deedox-ai-workspace',
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '1:272069557271:web:584be90e63301ce74df052',
 };
 
 export function isFirebaseClientConfigured(): boolean {
