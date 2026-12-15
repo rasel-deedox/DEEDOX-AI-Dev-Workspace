@@ -72,9 +72,43 @@ export const IntegratedTerminal: React.FC<IntegratedTerminalProps> = ({
     xtermInstance.current = term;
     fitAddonRef.current = fitAddon;
 
-    // Send stdin inputs to child process
+    // Send stdin inputs to child process or handle interactive Web Demo shell
+    let demoLine = '';
     term.onData((data) => {
-      window.electronAPI?.sendTerminalInput(projectId, data);
+      if (window.electronAPI) {
+        window.electronAPI.sendTerminalInput(projectId, data);
+        return;
+      }
+      if (data === '\r') {
+        term.writeln('');
+        const cmd = demoLine.trim();
+        demoLine = '';
+        if (cmd === 'clear') {
+          term.clear();
+        } else if (cmd === 'help') {
+          term.writeln('\x1b[36mAvailable Demo Commands:\x1b[0m help, clear, status, ls, npm run build, ai fix');
+        } else if (cmd === 'status') {
+          term.writeln(`\x1b[32m[Pulse]\x1b[0m ${project.name}: ${runtime?.status || 'idle'} | URL: ${runtime?.detectedUrl || 'not started'}`);
+        } else if (cmd === 'ls') {
+          term.writeln('src/  package.json  tsconfig.json  vite.config.ts  README.md');
+        } else if (cmd === 'npm run build') {
+          term.writeln('\x1b[34m> building production bundle...\x1b[0m');
+          term.writeln('\x1b[32m✓ built in 380ms (0 errors)\x1b[0m');
+        } else if (cmd === 'ai fix') {
+          term.writeln('\x1b[35m[AI Auto-Diagnose]\x1b[0m Scanning active workspace... 0 unresolved AST errors.');
+        } else if (cmd.length > 0) {
+          term.writeln(`\x1b[33m[demo-shell]\x1b[0m Executed "${cmd}". Type "help" for built-in commands.`);
+        }
+        term.write('\x1b[32m$\x1b[0m ');
+      } else if (data === '\u007F') {
+        if (demoLine.length > 0) {
+          demoLine = demoLine.slice(0, -1);
+          term.write('\b \b');
+        }
+      } else if (data >= ' ') {
+        demoLine += data;
+        term.write(data);
+      }
     });
 
     const handleResize = () => {
@@ -157,6 +191,22 @@ export const IntegratedTerminal: React.FC<IntegratedTerminalProps> = ({
         </div>
 
         <div className="flex items-center space-x-1.5">
+          {/* Simulate Error & Fix with AI (Web Demo Mode) */}
+          {!window.electronAPI && (
+            <button
+              onClick={() => {
+                const sampleErr = `ERR! TypeError: Cannot read properties of undefined (reading 'port') at ${project.name}/src/server.ts:42`;
+                xtermInstance.current?.writeln(`\x1b[31m${sampleErr}\x1b[0m`);
+                setDetectedError(sampleErr);
+              }}
+              className="flex items-center space-x-1 px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[10px] font-semibold transition-all"
+              title="Simulate a build error and test 1-click AI Fix"
+            >
+              <AlertCircle className="w-3 h-3" />
+              <span>Simulate Error</span>
+            </button>
+          )}
+
           {/* AI Diagnostic Quick Trigger */}
           {detectedError && (
             <button

@@ -1,5 +1,6 @@
 export interface GlobalFlags {
   demoFeaturesEnabled: boolean;
+  demoAiEnabled?: boolean;
   monetizationEnforcement: boolean;
   contextualAdsEnabled: boolean;
   autoApprovePurchases?: boolean;

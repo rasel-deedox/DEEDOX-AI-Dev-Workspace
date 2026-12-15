@@ -948,17 +948,40 @@ export const App: React.FC = () => {
         }));
       }
     } else {
+      const basePort = project.defaultPort || 3000;
+      const resolvedPort = basePort === 3000 ? 3001 : basePort;
+      const resolvedUrl = `http://localhost:${resolvedPort}`;
+      const pushLog = (text: string, type: TerminalLog['type'] = 'system') => {
+        setLogs((prev) => ({
+          ...prev,
+          [project.id]: [
+            ...(prev[project.id] || []).slice(-200),
+            { id: `${Date.now()}-${Math.random()}`, projectId: project.id, text, type, timestamp: Date.now() },
+          ],
+        }));
+      };
+
+      pushLog(`[Pulse] Detecting framework in ${project.path}...`, 'system');
       setTimeout(() => {
+        pushLog(`[Pulse] Framework detected: ${project.framework || 'Vite / React + TypeScript'}`, 'stdout');
+        pushLog(`[Port Resolver] Port ${basePort} busy -> Smart Resolver auto-assigned ${resolvedUrl}`, 'system');
+      }, 350);
+      setTimeout(() => {
+        pushLog(`[Compiler] Bundling modules and optimizing assets...`, 'stdout');
+      }, 850);
+      setTimeout(() => {
+        pushLog(`[Server Ready] Local: ${resolvedUrl} (Compiled in 380ms)`, 'stdout');
         setRuntimes((prev) => ({
           ...prev,
           [project.id]: {
             id: project.id,
             status: 'running',
-            detectedUrl: `http://localhost:${project.defaultPort || 3000}`,
+            detectedUrl: resolvedUrl,
             elapsedSeconds: 2,
           },
         }));
-      }, 2000);
+        openProjectBrowserTab(project.id, resolvedUrl);
+      }, 1350);
     }
   };
 
@@ -980,6 +1003,11 @@ export const App: React.FC = () => {
     if (!proj) return;
     if (window.electronAPI) {
       await window.electronAPI.restartProject(proj.id, proj.command, proj.path);
+    } else {
+      await handleStopProject(projectId);
+      setTimeout(() => {
+        void handleRunProject(proj);
+      }, 200);
     }
   };
 

@@ -48,6 +48,7 @@ export async function GET() {
       flags = {
         ...flags,
         demoFeaturesEnabled: Boolean(boolVal('demoFeaturesEnabled', flags.demoFeaturesEnabled)),
+        demoAiEnabled: boolVal('demoAiEnabled', flags.demoAiEnabled ?? true),
         monetizationEnforcement: Boolean(boolVal('monetizationEnforcement', flags.monetizationEnforcement)),
         contextualAdsEnabled: Boolean(boolVal('contextualAdsEnabled', flags.contextualAdsEnabled)),
         autoApprovePurchases: boolVal('autoApprovePurchases', flags.autoApprovePurchases ?? true),

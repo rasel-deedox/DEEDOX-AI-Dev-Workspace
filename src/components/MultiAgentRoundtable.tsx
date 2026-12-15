@@ -214,15 +214,21 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
       } catch (_) {}
     }
 
-    // Route through DEEDOX Control Plane / Cloudflare Edge AI Gateway
+    // Route through Cloudflare Edge AI Gateway (/v1/demo-chat in web mode)
     try {
-      const gwRes = await fetch('https://deedox-control-plane.vercel.app/api/v1/ai/chat', {
+      const gwUrl = !window.electronAPI
+        ? 'https://deedox-ai-gateway.deedox-lab.workers.dev/v1/demo-chat'
+        : 'https://deedox-control-plane.deedox-lab.workers.dev/api/v1/ai/chat';
+      const gwRes = await fetch(gwUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: chatMessages }),
       });
       if (gwRes.ok) {
         const gwData = await gwRes.json();
+        if (gwData?.active === false && gwData?.message) {
+          return String(gwData.message);
+        }
         const out = gwData?.reply || gwData?.content;
         if (out) return String(out);
       }

@@ -97,6 +97,7 @@ export interface MonetizationContextValue extends StoredMonetizationState {
   shouldShowAds: boolean;
   isProUnlocked: boolean;
   demoFeaturesEnabled: boolean;
+  demoAiEnabled: boolean;
   autoApprovePurchases: boolean;
   pricingPlans: PricingPlansConfig;
   liveAds: UnifiedAdCampaign[];
@@ -174,6 +175,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
   const [checkoutState, setCheckoutState] = useState<CheckoutTarget>(DEFAULT_CHECKOUT_STATE);
   const [demoFeaturesEnabled, setDemoFeaturesEnabled] = useState<boolean>(true);
+  const [demoAiEnabled, setDemoAiEnabled] = useState<boolean>(true);
   const [autoApprovePurchases, setAutoApprovePurchases] = useState<boolean>(true);
   const [pricingPlans, setPricingPlans] = useState<PricingPlansConfig>(DEFAULT_PRICING_PLANS);
   const [liveAds, setLiveAds] = useState<UnifiedAdCampaign[]>([]);
@@ -213,6 +215,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           if (typeof cfg.flags.demoFeaturesEnabled === 'boolean') {
             setDemoFeaturesEnabled(cfg.flags.demoFeaturesEnabled);
           }
+          if (typeof cfg.flags.demoAiEnabled === 'boolean') {
+            setDemoAiEnabled(cfg.flags.demoAiEnabled);
+          }
           if (typeof cfg.flags.autoApprovePurchases === 'boolean') {
             setAutoApprovePurchases(cfg.flags.autoApprovePurchases);
           }
@@ -240,6 +245,9 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         setSyncHealth((prev) => ({ ...prev, connected: true, lastSyncedAt: new Date().toISOString() }));
         if (typeof flags.demoFeaturesEnabled === 'boolean') {
           setDemoFeaturesEnabled(flags.demoFeaturesEnabled);
+        }
+        if (typeof (flags as any).demoAiEnabled === 'boolean') {
+          setDemoAiEnabled((flags as any).demoAiEnabled);
         }
         if (typeof flags.autoApprovePurchases === 'boolean') {
           setAutoApprovePurchases(flags.autoApprovePurchases);
@@ -543,6 +551,7 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         shouldShowAds,
         isProUnlocked,
         demoFeaturesEnabled,
+        demoAiEnabled,
         autoApprovePurchases,
         pricingPlans,
         liveAds,

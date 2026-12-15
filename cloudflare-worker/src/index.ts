@@ -59,6 +59,15 @@ async function checkRateLimit(kv: KVNamespace, uid: string): Promise<boolean> {
   return true;
 }
 
+async function checkDemoIpRateLimit(kv: KVNamespace, ip: string): Promise<boolean> {
+  const hourBucket = Math.floor(Date.now() / 3600000);
+  const rlKey = `demo_rl:${ip}:${hourBucket}`;
+  const current = Number((await kv.get(rlKey)) || '0');
+  if (current >= 20) return false;
+  await kv.put(rlKey, String(current + 1), { expirationTtl: 3700 });
+  return true;
+}
+
 function isAdminAuthorized(request: Request, env: Env): boolean {
   const token = request.headers.get('X-Admin-Token') || '';
   return Boolean(env.ADMIN_SECRET_TOKEN && token === env.ADMIN_SECRET_TOKEN);
@@ -77,6 +86,178 @@ export default {
 
     if (pathname === '/health') {
       return jsonResponse({ ok: true, service: 'deedox-ai-gateway' }, 200, corsHeaders);
+    }
+
+    // Public Website Demo AI Endpoint (Admin-controlled ON/OFF in DEEDOX_KV, 20 req/hour per IP)
+    if (pathname === '/v1/demo-chat' && request.method === 'POST') {
+      const enabledRaw = await env.DEEDOX_KV.get('demo_ai_enabled');
+      const isEnabled = enabledRaw === null ? true : enabledRaw === 'true';
+      if (!isEnabled) {
+        return jsonResponse(
+          {
+            active: false,
+            message:
+              'Live Demo AI is currently paused by the administrator. Enable it from the DEEDOX Control Plane to test live inference.',
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      const clientIp = request.headers.get('CF-Connecting-IP') || 'anonymous';
+      const allowed = await checkDemoIpRateLimit(env.DEEDOX_KV, clientIp);
+      if (!allowed) {
+        return jsonResponse(
+          {
+            active: true,
+            rateLimited: true,
+            reply:
+              'Demo AI hourly quota reached for this IP (20 requests/hour). Please try again shortly or download the desktop app for unlimited local Ollama & BYOK execution.',
+            content:
+              'Demo AI hourly quota reached for this IP (20 requests/hour). Please try again shortly or download the desktop app for unlimited local Ollama & BYOK execution.',
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      try {
+        const body = (await request.json()) as { messages?: ChatMessage[] };
+        if (!Array.isArray(body?.messages) || body.messages.length === 0) {
+          return jsonResponse({ error: 'messages array required' }, 400, corsHeaders);
+        }
+        const res = await executeWithFailover(env, body.messages);
+        return jsonResponse(
+          {
+            active: true,
+            reply: res.reply,
+            content: res.reply,
+            provider: res.activeKeyLabel,
+            model: res.model,
+            failoverHops: res.failoverHops,
+          },
+          200,
+          corsHeaders
+        );
+      } catch (err: any) {
+        return jsonResponse(
+          {
+            active: true,
+            error: err?.message || 'Demo AI gateway temporarily unavailable',
+          },
+          200,
+          corsHeaders
+        );
+      }
+    }
+
+    // Public Cached Tech & AI News Endpoint (Dev.to + Hacker News, 30-min KV cache)
+    if (pathname === '/v1/tech-news' && request.method === 'GET') {
+      const CACHE_KEY = 'tech_news_cache_v1';
+      try {
+        const cached = (await env.DEEDOX_KV.get(CACHE_KEY, 'json')) as {
+          items: any[];
+          cachedAt: string;
+        } | null;
+        if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
+          return jsonResponse({ ...cached, source: 'kv-cache' }, 200, corsHeaders);
+        }
+      } catch {
+        // Cache miss
+      }
+
+      const items: Array<{
+        id: string;
+        title: string;
+        summary: string;
+        category: string;
+        source: string;
+        url: string;
+        publishedAt: string;
+        trendingScore: number;
+        imageUrl: string;
+      }> = [];
+
+      try {
+        const [aiRes, webRes, hnRes] = await Promise.all([
+          fetch('https://dev.to/api/articles?tag=ai&per_page=8', {
+            headers: { 'User-Agent': 'DEEDOX-Edge-News/1.0' },
+          }),
+          fetch('https://dev.to/api/articles?tag=webdev&per_page=6', {
+            headers: { 'User-Agent': 'DEEDOX-Edge-News/1.0' },
+          }),
+          fetch('https://hacker-news.firebaseio.com/v0/topstories.json'),
+        ]);
+
+        if (aiRes.ok) {
+          const arr = (await aiRes.json()) as any[];
+          for (const a of arr) {
+            items.push({
+              id: `devto-ai-${a.id}`,
+              title: String(a.title || ''),
+              summary: String(a.description || 'AI engineering deep-dive on Dev.to.'),
+              category: 'AI',
+              source: 'Dev.to',
+              url: String(a.url || 'https://dev.to'),
+              publishedAt: String(a.published_at || new Date().toISOString()),
+              trendingScore: Number(a.positive_reactions_count || 50) + Number(a.comments_count || 0) * 2,
+              imageUrl: String(a.cover_image || a.social_image || ''),
+            });
+          }
+        }
+
+        if (webRes.ok) {
+          const arr = (await webRes.json()) as any[];
+          for (const a of arr) {
+            if (items.some((x) => x.url === a.url)) continue;
+            items.push({
+              id: `devto-web-${a.id}`,
+              title: String(a.title || ''),
+              summary: String(a.description || 'Modern web engineering article on Dev.to.'),
+              category: 'Web Dev',
+              source: 'Dev.to',
+              url: String(a.url || 'https://dev.to'),
+              publishedAt: String(a.published_at || new Date().toISOString()),
+              trendingScore: Number(a.positive_reactions_count || 40) + Number(a.comments_count || 0) * 2,
+              imageUrl: String(a.cover_image || a.social_image || ''),
+            });
+          }
+        }
+
+        if (hnRes.ok) {
+          const ids = ((await hnRes.json()) as number[]).slice(0, 6);
+          const stories = await Promise.all(
+            ids.map((id) =>
+              fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then((r) =>
+                r.ok ? r.json() : null
+              )
+            )
+          );
+          for (const s of stories as any[]) {
+            if (!s || !s.title) continue;
+            items.push({
+              id: `hn-${s.id}`,
+              title: String(s.title),
+              summary: `Trending on Hacker News with ${s.score || 0} points and ${s.descendants || 0} comments.`,
+              category: /ai|llm|agent|gpt|claude|model/i.test(s.title) ? 'AI' : 'Startups',
+              source: 'Hacker News',
+              url: String(s.url || `https://news.ycombinator.com/item?id=${s.id}`),
+              publishedAt: s.time ? new Date(s.time * 1000).toISOString() : new Date().toISOString(),
+              trendingScore: Number(s.score || 30),
+              imageUrl: '',
+            });
+          }
+        }
+      } catch {
+        // Return any fetched items
+      }
+
+      items.sort((a, b) => b.trendingScore - a.trendingScore);
+      const payload = { items, cachedAt: new Date().toISOString() };
+      if (items.length > 0) {
+        await env.DEEDOX_KV.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 1800 });
+      }
+      return jsonResponse({ ...payload, source: 'live-fetch' }, 200, corsHeaders);
     }
 
     // Public AI Gateway Endpoint (Firebase JWT Protected or Server Admin Token)
@@ -139,6 +320,22 @@ export default {
     if (pathname.startsWith('/admin/')) {
       if (!isAdminAuthorized(request, env)) {
         return jsonResponse({ error: 'Forbidden: Invalid X-Admin-Token' }, 403, corsHeaders);
+      }
+
+      if (pathname === '/admin/demo-ai' && request.method === 'GET') {
+        const raw = await env.DEEDOX_KV.get('demo_ai_enabled');
+        return jsonResponse(
+          { demoAiEnabled: raw === null ? true : raw === 'true' },
+          200,
+          corsHeaders
+        );
+      }
+
+      if (pathname === '/admin/demo-ai' && request.method === 'POST') {
+        const body = (await request.json()) as { enabled?: boolean };
+        const nextVal = Boolean(body?.enabled);
+        await env.DEEDOX_KV.put('demo_ai_enabled', nextVal ? 'true' : 'false');
+        return jsonResponse({ success: true, demoAiEnabled: nextVal }, 200, corsHeaders);
       }
 
       if (pathname === '/admin/keys' && request.method === 'GET') {

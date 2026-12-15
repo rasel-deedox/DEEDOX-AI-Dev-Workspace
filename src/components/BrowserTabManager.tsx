@@ -505,8 +505,54 @@ export const BrowserTabManager: React.FC<BrowserTabManagerProps> = ({
                 // @ts-ignore
                 webpreferences="allowRunningInsecureContent=yes, nativeWindowOpen=yes"
               />
+            ) : currentUrl.startsWith('http://localhost:') ? (
+              <div className="w-full h-full bg-[#07070A] text-[#EDEDED] overflow-y-auto p-6">
+                <div className="max-w-4xl mx-auto space-y-5">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+                    <div>
+                      <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-mono mb-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        Live Localhost Preview ({currentUrl})
+                      </div>
+                      <h2 className="text-xl font-bold text-white">{project?.name || 'DEEDOX App Preview'}</h2>
+                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                        Framework: {project?.framework || 'React + TypeScript'} | Port Resolved Automatically
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onRestartProject}
+                      className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-semibold text-white transition-colors"
+                    >
+                      Rebuild Preview
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-4 rounded-xl bg-[#0C0C11] border border-white/[0.08]">
+                      <div className="text-[11px] font-mono text-[#9CA3AF]">Build Status</div>
+                      <div className="text-lg font-bold text-emerald-400 mt-1">Compiled (380ms)</div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-[#0C0C11] border border-white/[0.08]">
+                      <div className="text-[11px] font-mono text-[#9CA3AF]">Active Endpoint</div>
+                      <div className="text-lg font-bold text-white font-mono mt-1">{currentUrl}</div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-[#0C0C11] border border-white/[0.08]">
+                      <div className="text-[11px] font-mono text-[#9CA3AF]">AST Health</div>
+                      <div className="text-lg font-bold text-white mt-1">0 Runtime Errors</div>
+                    </div>
+                  </div>
+
+                  <div className="p-5 rounded-xl bg-[#0C0C11] border border-white/[0.08] space-y-3">
+                    <div className="text-xs font-semibold text-white">Interactive Demo Application Surface</div>
+                    <p className="text-xs text-[#9CA3AF] leading-relaxed">
+                      This interactive preview simulates the running local dev server inside DEEDOX AI Dev Workspace. Use the terminal below to type commands (`help`, `status`, `npm run build`) or click <strong className="text-amber-300">Simulate Error</strong> to test 1-click AI self-healing.
+                    </p>
+                  </div>
+                </div>
+              </div>
             ) : (
-              // Iframe fallback for testing or non-Electron browser environment
+              // Iframe fallback for external HTTPS URLs in browser mode
               <iframe
                 key={tab.id}
                 ref={webviewRef}

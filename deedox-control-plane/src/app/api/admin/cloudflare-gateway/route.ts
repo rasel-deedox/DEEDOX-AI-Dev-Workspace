@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
     let targetPath = '/admin/keys';
     if (op === 'test') targetPath = '/admin/keys/test';
     if (op === 'simulate') targetPath = '/admin/simulate-failover';
+    if (op === 'demo_ai') targetPath = '/admin/demo-ai';
 
     const res = await fetch(`${url}${targetPath}`, {
       method: 'POST',

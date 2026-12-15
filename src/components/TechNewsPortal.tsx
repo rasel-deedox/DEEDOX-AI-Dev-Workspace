@@ -270,11 +270,12 @@ export const TechNewsPortal: React.FC<TechNewsPortalProps> = ({
       }
 
       try {
-        const res = await fetch(`/api/tech-news?refresh=${forceRefresh}`);
+        const res = await fetch('https://deedox-ai-gateway.deedox-lab.workers.dev/v1/tech-news');
         if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            const sanitized = sanitizeIncomingArticles(data);
+          const payload = await res.json();
+          const list = Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : [];
+          if (list.length > 0) {
+            const sanitized = sanitizeIncomingArticles(list);
             if (sanitized.length > 0) {
               setArticles(sanitized);
               setIsLoading(false);

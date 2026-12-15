@@ -14,7 +14,7 @@ import type {
 import { AgentMiniature, MINIATURE_CATALOG, type MiniatureShapeId } from './AgentMiniature';
 import { BUILTIN_AGENTS, DEFAULT_PERMISSIONS } from '../data/agentPresets';
 import { MultiAgentRoundtable } from './MultiAgentRoundtable';
-import { useMonetization } from '../contexts/MonetizationContext';
+import { IS_WEB_DEMO, useMonetization } from '../contexts/MonetizationContext';
 import appLogo from '../assets/logo.png';
 
 interface PersonalAIAgentViewProps {
@@ -54,7 +54,7 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
   currentTheme = 'nova-dark',
 }) => {
   const isLight = currentTheme === 'soft-light';
-  const { simulatedTier, openBillingModal } = useMonetization();
+  const { simulatedTier, openBillingModal, demoAiEnabled } = useMonetization();
 
   // Mode View: Single Specialist Copilot vs Multi-Agent Autonomous Roundtable
   const [viewMode, setViewMode] = useState<'copilot' | 'roundtable'>('copilot');
@@ -528,9 +528,6 @@ export const PersonalAIAgentView: React.FC<PersonalAIAgentViewProps> = ({
           return;
         }
 
-        const apiKey = settings.openRouterApiKey || '';
-        const modelToUse = config.selectedModel || settings.openRouterModel || 'openrouter/free';
-
         const systemPrompt = `You are ${activeAgent.name} (${activeAgent.role}).
 ${activeAgent.systemPrompt}
 Live Workspace Context:
@@ -541,6 +538,75 @@ Instructions:
 2. If the user asks you to run, stop, or fix a project and Execute Commands permission is GRANTED, append an action tag:
 [ACTION:RUN_PROJECT:projectId] or [ACTION:STOP_PROJECT:projectId] or [ACTION:RUN_COMMAND:shell command]
 3. Format all code blocks with clean markdown.`;
+
+        if (IS_WEB_DEMO || !settings.openRouterApiKey) {
+          if (!demoAiEnabled) {
+            const aiMessage: AgentChatMessage = {
+              id: `msg-${Date.now() + 1}`,
+              role: 'assistant',
+              agentId: activeAgent.id,
+              agentName: activeAgent.name,
+              agentRole: activeAgent.role,
+              miniatureShape: activeAgent.miniatureShape || 'circle',
+              miniatureColor: activeAgent.miniatureColor || activeAgent.badgeColor,
+              content: 'Demo AI Paused by Admin. Enable Website Demo Live AI in the DEEDOX Control Plane to test live inference.',
+              timestamp: Date.now(),
+            };
+            updateMessages([...nextMessages, aiMessage]);
+            setIsLoading(false);
+            return;
+          }
+
+          const demoRes = await fetch('https://deedox-ai-gateway.deedox-lab.workers.dev/v1/demo-chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messages: [
+                { role: 'system', content: systemPrompt },
+                ...nextMessages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+              ],
+            }),
+          });
+
+          const demoData = await demoRes.json().catch(() => ({}));
+          let rawContent = '';
+          if (demoData?.active === false) {
+            rawContent = demoData.message || 'Demo AI Paused by Admin.';
+          } else {
+            rawContent = demoData?.reply || demoData?.content || demoData?.error || 'Live Demo AI responded.';
+          }
+
+          let suggestedAction: AgentChatMessage['suggestedAction'] = undefined;
+          const runProjMatch = rawContent.match(/\[ACTION:RUN_PROJECT:([^\]]+)\]/i);
+          if (runProjMatch) {
+            suggestedAction = { type: 'run_project', projectId: runProjMatch[1].trim(), label: 'Run Project Now' };
+            rawContent = rawContent.replace(runProjMatch[0], '').trim();
+          }
+          const runCmdMatch = rawContent.match(/\[ACTION:RUN_COMMAND:([^\]]+)\]/i);
+          if (runCmdMatch) {
+            suggestedAction = { type: 'run_command', command: runCmdMatch[1].trim(), label: `Run: ${runCmdMatch[1].trim()}` };
+            rawContent = rawContent.replace(runCmdMatch[0], '').trim();
+          }
+
+          const aiMessage: AgentChatMessage = {
+            id: `msg-${Date.now() + 1}`,
+            role: 'assistant',
+            agentId: activeAgent.id,
+            agentName: activeAgent.name,
+            agentRole: activeAgent.role,
+            miniatureShape: activeAgent.miniatureShape || 'circle',
+            miniatureColor: activeAgent.miniatureColor || activeAgent.badgeColor,
+            content: rawContent,
+            timestamp: Date.now(),
+            suggestedAction,
+          };
+          updateMessages([...nextMessages, aiMessage]);
+          setIsLoading(false);
+          return;
+        }
+
+        const apiKey = settings.openRouterApiKey || '';
+        const modelToUse = config.selectedModel || settings.openRouterModel || 'openrouter/free';
 
         const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -858,6 +924,23 @@ Instructions:
                 </span>
               </button>
             </div>
+
+            {IS_WEB_DEMO && (
+              <span
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-mono border inline-flex items-center gap-1.5 ${
+                  demoAiEnabled
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    demoAiEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  }`}
+                />
+                {demoAiEnabled ? 'Live AI Active' : 'Demo AI Paused by Admin'}
+              </span>
+            )}
 
             {/* Agent Selector (When in Copilot Mode) */}
             {viewMode === 'copilot' ? (
