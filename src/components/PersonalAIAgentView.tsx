@@ -927,15 +927,21 @@ Instructions:
 
             {IS_WEB_DEMO && (
               <span
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-mono border inline-flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-mono border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   demoAiEnabled
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                    : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                    ? isLight
+                      ? 'bg-[#255A41]/10 border-[#255A41]/25 text-[#255A41]'
+                      : 'bg-white/[0.06] border-white/[0.12] text-[#EDEDED]'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                 }`}
               >
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    demoAiEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    demoAiEnabled
+                      ? isLight
+                        ? 'bg-[#255A41] animate-pulse'
+                        : 'bg-white/80 animate-pulse'
+                      : 'bg-amber-400'
                   }`}
                 />
                 {demoAiEnabled ? 'Live AI Active' : 'Demo AI Paused by Admin'}
