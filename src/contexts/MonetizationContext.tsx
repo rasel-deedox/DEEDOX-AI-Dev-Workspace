@@ -26,6 +26,9 @@ export const IS_WEB_DEMO =
   (typeof window !== 'undefined' &&
     !(window as any).electronAPI &&
     window.location.pathname.includes('/app-demo'));
+if (IS_WEB_DEMO && typeof window !== 'undefined') {
+  (window as any).__DEEDOX_DEMO_REV__ = '20261215-r2';
+}
 
 export interface CustomSponsorAd {
   enabled: boolean;
@@ -208,7 +211,11 @@ export const MonetizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Phase 2 & 4: Real-time Firestore onSnapshot listener, session sync, 60s heartbeat, and global flags
   useEffect(() => {
-    fetch('https://deedox-control-plane.vercel.app/api/v1/client-config', { cache: 'no-store' })
+    const configEndpoint = IS_WEB_DEMO
+      ? 'https://deedox-ai-gateway.deedox-lab.workers.dev/v1/public-config'
+      : 'https://deedox-control-plane.deedox-lab.workers.dev/api/v1/client-config';
+
+    fetch(configEndpoint, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
         if (cfg?.flags) {

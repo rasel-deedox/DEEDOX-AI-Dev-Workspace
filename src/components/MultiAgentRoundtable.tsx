@@ -216,9 +216,10 @@ export const MultiAgentRoundtable: React.FC<MultiAgentRoundtableProps> = ({
 
     // Route through Cloudflare Edge AI Gateway (/v1/demo-chat in web mode)
     try {
-      const gwUrl = !window.electronAPI
-        ? 'https://deedox-ai-gateway.deedox-lab.workers.dev/v1/demo-chat'
-        : 'https://deedox-control-plane.deedox-lab.workers.dev/api/v1/ai/chat';
+      const gwUrl =
+        import.meta.env.VITE_WEB_DEMO === 'true' || !window.electronAPI
+          ? 'https://deedox-ai-gateway.deedox-lab.workers.dev/v1/demo-chat'
+          : 'https://deedox-control-plane.deedox-lab.workers.dev/api/v1/ai/chat';
       const gwRes = await fetch(gwUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

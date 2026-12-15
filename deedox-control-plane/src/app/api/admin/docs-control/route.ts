@@ -57,6 +57,19 @@ export async function PUT(req: NextRequest) {
         JSON.stringify({ flags: updated.flags, docsConfig: updated.docsConfig })
       );
     }
+    const gwUrl = (process.env.CLOUDFLARE_GATEWAY_URL || '').replace(/\/+$/, '');
+    const gwToken = process.env.CLOUDFLARE_ADMIN_TOKEN || '';
+    if (gwUrl && gwToken) {
+      await fetch(`${gwUrl}/admin/docs-public`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': gwToken },
+        body: JSON.stringify({
+          docsPublicVisible: updated.flags.docsPublicVisible,
+          docsScheduleStart: updated.flags.docsScheduleStart,
+          docsScheduleEnd: updated.flags.docsScheduleEnd,
+        }),
+      }).catch(() => {});
+    }
     return NextResponse.json({ flags: updated.flags, docsConfig: updated.docsConfig });
   } catch {
     return NextResponse.json({ error: 'Invalid docs control payload' }, { status: 400 });

@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     if (type === 'otp') {
       const otpCode = generateSixDigitOtp();
       const now = new Date();
-      const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
+      const expiresAt = new Date(now.getTime() + 5 * 60 * 1000).toISOString();
 
       await saveOtpRecord({
         email,
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       });
 
       const html = buildOtpEmailHtml(otpCode);
-      const text = `Welcome to DEEDOX. Your verification code is ${otpCode}. This code expires in 10 minutes.`;
+      const text = `Welcome to DEEDOX. Your verification code is ${otpCode}. This code expires in 5 minutes.`;
       const result = await sendTransactionalEmail({
         to: email,
         subject: 'Your DEEDOX Verification Code',

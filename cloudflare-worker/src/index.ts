@@ -88,6 +88,46 @@ export default {
       return jsonResponse({ ok: true, service: 'deedox-ai-gateway' }, 200, corsHeaders);
     }
 
+    // Public Sanitized Config for Website & Live Demo (no admin URLs or secrets)
+    if (pathname === '/v1/public-config' && request.method === 'GET') {
+      const enabledRaw = await env.DEEDOX_KV.get('demo_ai_enabled');
+      const demoAiEnabled = enabledRaw === null ? true : enabledRaw === 'true';
+      let docsFlags = {
+        docsPublicVisible: true,
+        docsScheduleStart: null as string | null,
+        docsScheduleEnd: null as string | null,
+      };
+      try {
+        const saved = (await env.DEEDOX_KV.get('docs_public_config_v1', 'json')) as Partial<typeof docsFlags> | null;
+        if (saved) {
+          docsFlags = { ...docsFlags, ...saved };
+        }
+      } catch {
+        // Ignore parse error
+      }
+      let docsVisible = docsFlags.docsPublicVisible !== false;
+      if (docsVisible && docsFlags.docsScheduleStart && docsFlags.docsScheduleEnd) {
+        const now = new Date();
+        const start = new Date(docsFlags.docsScheduleStart);
+        const end = new Date(docsFlags.docsScheduleEnd);
+        if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+          docsVisible = now >= start && now <= end;
+        }
+      }
+      return jsonResponse(
+        {
+          flags: {
+            demoAiEnabled,
+            docsPublicVisible: docsVisible,
+            docsScheduleStart: docsFlags.docsScheduleStart,
+            docsScheduleEnd: docsFlags.docsScheduleEnd,
+          },
+        },
+        200,
+        corsHeaders
+      );
+    }
+
     // Public Website Demo AI Endpoint (Admin-controlled ON/OFF in DEEDOX_KV, 20 req/hour per IP)
     if (pathname === '/v1/demo-chat' && request.method === 'POST') {
       const enabledRaw = await env.DEEDOX_KV.get('demo_ai_enabled');
@@ -336,6 +376,23 @@ export default {
         const nextVal = Boolean(body?.enabled);
         await env.DEEDOX_KV.put('demo_ai_enabled', nextVal ? 'true' : 'false');
         return jsonResponse({ success: true, demoAiEnabled: nextVal }, 200, corsHeaders);
+      }
+
+      if (pathname === '/admin/docs-public' && request.method === 'POST') {
+        const body = (await request.json()) as {
+          docsPublicVisible?: boolean;
+          docsScheduleStart?: string | null;
+          docsScheduleEnd?: string | null;
+        };
+        await env.DEEDOX_KV.put(
+          'docs_public_config_v1',
+          JSON.stringify({
+            docsPublicVisible: body.docsPublicVisible !== false,
+            docsScheduleStart: body.docsScheduleStart || null,
+            docsScheduleEnd: body.docsScheduleEnd || null,
+          })
+        );
+        return jsonResponse({ success: true }, 200, corsHeaders);
       }
 
       if (pathname === '/admin/keys' && request.method === 'GET') {

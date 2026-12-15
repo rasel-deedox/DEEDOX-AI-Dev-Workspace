@@ -43,6 +43,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (record.verified) {
+      return NextResponse.json(
+        { error: 'Verification code already used. Please request a new code.' },
+        { status: 400, headers: CORS_HEADERS }
+      );
+    }
+
     if (new Date(record.expiresAt).getTime() < Date.now()) {
       return NextResponse.json(
         { error: 'Verification code has expired. Please request a new code.' },

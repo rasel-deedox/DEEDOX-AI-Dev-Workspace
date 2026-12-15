@@ -396,7 +396,7 @@
     if (cfg.overrideMode && cfg.overrideMode !== 'none') {
       return;
     }
-    fetch('https://deedox-control-plane.deedox-lab.workers.dev/api/v1/client-config', {
+    fetch('https://deedox-ai-gateway.deedox-lab.workers.dev/v1/public-config', {
       cache: 'no-store'
     })
       .then(function (r) { return r.ok ? r.json() : null; })

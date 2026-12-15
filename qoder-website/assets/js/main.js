@@ -729,16 +729,17 @@ function initLiveDemoController() {
  * Allows real-time live site updates configured via admin.html
  */
 function initDynamicContentSync() {
-  fetch('/api/site-content')
-    .catch(() => fetch('assets/config/site_content.json'))
-    .then(res => res.json())
+  fetch('assets/config/site_content.json', { cache: 'no-store' })
+    .then(res => {
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) return null;
+      return res.json();
+    })
     .then(config => {
       if (!config) return;
       applyDynamicContent(config);
     })
-    .catch(err => {
-      console.log('Dynamic content sync notice:', err);
-    });
+    .catch(() => {});
 }
 
 function applyDynamicContent(config) {
