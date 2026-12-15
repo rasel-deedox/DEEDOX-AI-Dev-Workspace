@@ -694,15 +694,16 @@ function initLiveDemoController() {
   const iframe = document.getElementById('liveProductIframe');
   if (!iframe) return;
 
-  // On iframe load: sync current website theme and activate Multi-Agent Roundtable
+  // On iframe load: sync current demo preview theme and activate Multi-Agent Roundtable
   iframe.addEventListener('load', () => {
-    const currentSiteTheme = document.documentElement.getAttribute('data-theme') || 'light';
-    const targetAppTheme = currentSiteTheme === 'dark' ? 'nova-dark' : 'soft-light';
+    const currentDemoTheme = document.documentElement.getAttribute('data-demo-theme') || localStorage.getItem('devworkspace_demo_theme') || 'dark';
+    const targetAppTheme = currentDemoTheme === 'light' ? 'soft-light' : 'nova-dark';
 
     syncThemeToIframe(targetAppTheme);
 
     setTimeout(() => {
-      syncThemeToIframe(targetAppTheme);
+      const latestDemo = document.documentElement.getAttribute('data-demo-theme') || localStorage.getItem('devworkspace_demo_theme') || 'dark';
+      syncThemeToIframe(latestDemo === 'light' ? 'soft-light' : 'nova-dark');
       switchIframeView('ai-agent');
     }, 600);
   });
