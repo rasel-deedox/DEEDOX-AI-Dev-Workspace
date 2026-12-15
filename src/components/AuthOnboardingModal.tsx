@@ -13,7 +13,7 @@ import {
   Terminal,
   Users,
 } from 'lucide-react';
-import { useMonetization } from '../contexts/MonetizationContext';
+import { IS_WEB_DEMO, useMonetization } from '../contexts/MonetizationContext';
 import { GoogleIcon } from './GoogleIcon';
 import { OnboardingFlow } from './OnboardingFlow';
 import {
@@ -247,6 +247,8 @@ export const AuthOnboardingModal: React.FC<AuthOnboardingModalProps> = ({
     setAuthTab('google');
     setStep('auth');
   };
+
+  if (IS_WEB_DEMO) return null;
 
   return (
     <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
